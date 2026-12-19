@@ -2,7 +2,8 @@
 
 **A free, friendly tool to install, tune and benchmark [HelixSR](https://github.com/lonewolf0622/HelixSR) in your games — in Arabic and English.**
 
-> ⚠️ Work in progress. Not ready for general use yet.
+> 🧪 Beta. Download `GIGA_Bench.exe` from [Releases](https://github.com/mohameddztlm/GIGA-Bench/releases) and run it: nothing to install.
+> Windows may show "Windows protected your PC" (new, unsigned file): click **More info** → **Run anyway**.
 
 [العربية](#العربية)
 
@@ -12,6 +13,9 @@
 - Installs HelixSR into a game with one click, backs up the game files first, and restores them on removal.
 - Checks before installing: upscaler support (DLSS / FSR / XeSS), anti-cheat, write access, game closed.
 - Benchmarks HelixSR settings on your GPU and picks the best one for you.
+- Shows in the game (RTSS, under MSI Afterburner) whether HelixSR is really working, with model, quality and the game's upscaler option.
+- GIGA levels: Best picture, Balanced, Performance, Max performance — or every setting by hand.
+- Updates page with notifications, and problem reports straight to GitHub.
 - Always shows what it is doing in a status bar and a full log.
 - Arabic (right-to-left) and English interface.
 
@@ -58,7 +62,8 @@ GIGA Bench source code: [MIT](LICENSE).
 
 **GIGA Bench أداة مجانية لتثبيت [HelixSR](https://github.com/lonewolf0622/HelixSR) في ألعابك وضبطه وقياس أدائه، بواجهة عربية وإنجليزية.**
 
-> ⚠️ الأداة قيد التطوير، وليست جاهزة للاستعمال العام بعد.
+> 🧪 نسخة تجريبية. حمّل `GIGA_Bench.exe` من صفحة [Releases](https://github.com/mohameddztlm/GIGA-Bench/releases) وشغّله مباشرة، لا يحتاج تثبيت.
+> قد يظهر "Windows protected your PC" لأن الملف جديد وغير موقّع: اضغط **More info** ثم **Run anyway**.
 
 ### ماذا تفعل
 - تجد ألعابك المثبتة (Steam و Epic و GOG و Xbox) وتعرضها بصورها وحرف القرص.

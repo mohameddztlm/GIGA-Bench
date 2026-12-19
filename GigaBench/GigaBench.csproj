@@ -4,14 +4,23 @@
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ApplicationIcon>app.ico</ApplicationIcon>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>GIGA_Bench</AssemblyName>
     <RootNamespace>GigaBench</RootNamespace>
-    <Version>0.1.0</Version>
+    <Version>0.2.0</Version>
     <Product>GIGA Bench</Product>
     <Company>GIGA PC</Company>
     <Copyright>GIGA PC</Copyright>
   </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Windows Forms is used only for the tray icon; keep its names out of the WPF code -->
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+    <Resource Include="app.ico" />
+  </ItemGroup>
 
 </Project>

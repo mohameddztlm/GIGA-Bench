@@ -22,6 +22,14 @@ public partial class AboutPage : UserControl
 
     private void UpdateVersion() => VersionText.Text = Loc.Instance.Format("About_Version", App.Version);
 
+    private void Report_Click(object sender, System.Windows.RoutedEventArgs e) => ReportWindow.Open("Problem report");
+
+    private void Repo_Click(object sender, System.Windows.RoutedEventArgs e)
+    {
+        try { Process.Start(new ProcessStartInfo($"https://github.com/{UpdateService.GigaRepo}") { UseShellExecute = true }); }
+        catch { }
+    }
+
     private void Link_Navigate(object sender, RequestNavigateEventArgs e)
     {
         try { Process.Start(new ProcessStartInfo(e.Uri.AbsoluteUri) { UseShellExecute = true }); }

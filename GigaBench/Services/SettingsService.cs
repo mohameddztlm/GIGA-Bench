@@ -10,6 +10,7 @@ public sealed class AppSettings
     public string HelixFolder { get; set; } = "";   // a HelixSR folder the user picked (empty = newest in ToolsFolder)
     public bool CheckUpdatesOnStart { get; set; } = true;
     public bool HideLaunchGuide { get; set; }
+    public DateTime LastUpdateCheck { get; set; }
     public bool ShowOverlay { get; set; } = true;          // text inside the game (RTSS)
     // underosd = right under MSI Afterburner's text (RTSS stacks the programs' texts), topleft = fixed top left
     public string OverlayPlacement { get; set; } = "underosd";   // "don't show the launch steps again"

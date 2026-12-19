@@ -15,6 +15,7 @@ public partial class GamePage : UserControl
     private HelixInstaller.CheckResult? _check;
     private bool _working;
     private bool _loadingSettings;
+    private bool _customOpen;   // the user chose "Custom" to see every setting
 
     public GamePage(GameInfo game)
     {
@@ -141,6 +142,10 @@ public partial class GamePage : UserControl
                            : !ModelK.IsEnabled ? Loc.Instance["Pic_K_NotForGpu"]
                            : Loc.Instance["Pic_Model_Hint"];
             QualityHint.Text = Loc.Instance["Pic_QH_" + v.Quality];
+
+            var preset = GameSettings.MatchPreset(_game, v);
+            if (!_customOpen || preset != "custom") Select(PresetPanel, _customOpen ? "custom" : preset);
+            ShowPreset(_customOpen ? "custom" : preset);
         }
         catch (Exception ex)
         {
@@ -172,6 +177,31 @@ public partial class GamePage : UserControl
             StatusService.Instance.Error(loc.Format("Status_Error", ex.Message));
             LoadSettings();   // show what is really in the files
         }
+    }
+
+    private void ShowPreset(string key)
+    {
+        var loc = Loc.Instance;
+        AdvancedPanel.Visibility = key == "custom" ? Visibility.Visible : Visibility.Collapsed;
+        if (key == "custom") { PresetHint.Text = loc["PresetH_custom"]; return; }
+        var p = GameSettings.PresetsFor(_game).First(x => x.Key == key);
+        var model = loc[p.Model == "K" ? "Pic_ModelK" : "Pic_ModelE"];
+        PresetHint.Text = loc["PresetH_" + key] + "\n" + loc.Format("PresetH_Details", model, p.Ratio.ToString("0.0#"), p.DeepReuse);
+    }
+
+    private void Preset_Checked(object sender, RoutedEventArgs e)
+    {
+        var tag = TagOf(sender);
+        if (_loadingSettings) return;
+        if (tag == "custom")
+        {
+            _customOpen = true;
+            ShowPreset("custom");
+            return;
+        }
+        _customOpen = false;
+        Apply(() => GameSettings.ApplyPreset(_game, tag), Loc.Instance["Preset_" + tag]);
+        LoadSettings();   // show the values the preset set
     }
 
     private void Model_Checked(object sender, RoutedEventArgs e)
@@ -283,8 +313,9 @@ public partial class GamePage : UserControl
         catch (Exception ex)
         {
             status.Error(loc.Format("Install_Failed", ex.Message));
-            MessageBox.Show(Window.GetWindow(this), loc.Format("Install_Failed", ex.Message), loc["Error_Title"],
-                MessageBoxButton.OK, MessageBoxImage.Error, MessageBoxResult.OK, MessageOptions());
+            var answer = MessageBox.Show(Window.GetWindow(this), loc.Format("Rep_AskAfterError", loc.Format("Install_Failed", ex.Message)),
+                loc["Error_Title"], MessageBoxButton.YesNo, MessageBoxImage.Error, MessageBoxResult.No, MessageOptions());
+            if (answer == MessageBoxResult.Yes) ReportWindow.Open("Install failed: " + ex.Message, ex, _game);
         }
         finally
         {
@@ -316,6 +347,9 @@ public partial class GamePage : UserControl
         catch (Exception ex)
         {
             status.Error(loc.Format("Remove_Failed", ex.Message));
+            var answer = MessageBox.Show(Window.GetWindow(this), loc.Format("Rep_AskAfterError", loc.Format("Remove_Failed", ex.Message)),
+                loc["Error_Title"], MessageBoxButton.YesNo, MessageBoxImage.Error, MessageBoxResult.No, MessageOptions());
+            if (answer == MessageBoxResult.Yes) ReportWindow.Open("Remove failed: " + ex.Message, ex, _game);
         }
         finally
         {
@@ -346,6 +380,9 @@ public partial class GamePage : UserControl
     }
 
     private void OpenFolder_Click(object sender, RoutedEventArgs e) => MainWindow.OpenFolder(_game.ExeDir);
+
+    private void Report_Click(object sender, RoutedEventArgs e) =>
+        ReportWindow.Open("Problem with " + _game.Name, null, _game);
 
     private void Forget_Click(object sender, RoutedEventArgs e)
     {

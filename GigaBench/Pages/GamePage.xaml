@@ -131,6 +131,23 @@
                             <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,16"
                                        Text="{Binding [Pic_RestartNote], Source={x:Static svc:Loc.Instance}}"/>
 
+                            <TextBlock FontWeight="SemiBold" Margin="0,0,0,8" Text="{Binding [Preset_Title], Source={x:Static svc:Loc.Instance}}"/>
+                            <WrapPanel x:Name="PresetPanel">
+                                <RadioButton GroupName="Preset" Tag="best" Style="{StaticResource SegButton}" Margin="0,0,0,6"
+                                             Checked="Preset_Checked" Content="{Binding [Preset_best], Source={x:Static svc:Loc.Instance}}"/>
+                                <RadioButton GroupName="Preset" Tag="balanced" Style="{StaticResource SegButton}" Margin="0,0,0,6"
+                                             Checked="Preset_Checked" Content="{Binding [Preset_balanced], Source={x:Static svc:Loc.Instance}}"/>
+                                <RadioButton GroupName="Preset" Tag="performance" Style="{StaticResource SegButton}" Margin="0,0,0,6"
+                                             Checked="Preset_Checked" Content="{Binding [Preset_performance], Source={x:Static svc:Loc.Instance}}"/>
+                                <RadioButton GroupName="Preset" Tag="max" Style="{StaticResource SegButton}" Margin="0,0,0,6"
+                                             Checked="Preset_Checked" Content="{Binding [Preset_max], Source={x:Static svc:Loc.Instance}}"/>
+                                <RadioButton GroupName="Preset" Tag="custom" Style="{StaticResource SegButton}" Margin="0,0,0,6"
+                                             Checked="Preset_Checked" Content="{Binding [Preset_custom], Source={x:Static svc:Loc.Instance}}"/>
+                            </WrapPanel>
+                            <TextBlock x:Name="PresetHint" Style="{StaticResource Hint}" Margin="0,2,0,16" LineHeight="21"/>
+
+                            <StackPanel x:Name="AdvancedPanel" Visibility="Collapsed">
+                            <Border Height="1" Background="{StaticResource Line}" Margin="0,0,0,16"/>
                             <TextBlock FontWeight="SemiBold" Margin="0,0,0,8" Text="{Binding [Pic_Model], Source={x:Static svc:Loc.Instance}}"/>
                             <WrapPanel x:Name="ModelPanel">
                                 <RadioButton x:Name="ModelE" GroupName="Model" Tag="E" Style="{StaticResource SegButton}" Margin="0,0,0,6"
@@ -207,6 +224,7 @@
                             </WrapPanel>
                             <TextBlock Style="{StaticResource Hint}" Margin="0,2,0,0"
                                        Text="{Binding [Pic_Reflex_Hint], Source={x:Static svc:Loc.Instance}}"/>
+                            </StackPanel>
                         </StackPanel>
                     </Border>
 
@@ -220,6 +238,8 @@
                             <StackPanel Orientation="Horizontal">
                                 <Button Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" Click="OpenFolder_Click"
                                         Content="{Binding [Settings_Open], Source={x:Static svc:Loc.Instance}}"/>
+                                <Button Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" Click="Report_Click"
+                                        Content="{Binding [Rep_Button], Source={x:Static svc:Loc.Instance}}"/>
                                 <Button x:Name="ForgetButton" Style="{StaticResource SecondaryButton}" Click="Forget_Click"
                                         Content="{Binding [Game_Forget], Source={x:Static svc:Loc.Instance}}"/>
                             </StackPanel>

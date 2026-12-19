@@ -15,12 +15,36 @@ public partial class MainWindow : Window
     private readonly LibraryPage _library = new();
     private readonly SettingsPage _settings = new();
     private readonly AboutPage _about = new();
+    private readonly UpdatesPage _updates = new();
 
     public MainWindow()
     {
         InitializeComponent();
         StatusService.Instance.Entries.CollectionChanged += (_, _) => ScrollLogToEnd();
         NavLibrary.IsChecked = true;
+
+        UpdateService.Instance.PropertyChanged += (_, _) => UpdateBadgeCount();
+        TrayService.Start();
+        TrayService.Opened += () =>
+        {
+            Show();
+            if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
+            Activate();
+            if (UpdateService.Instance.Count > 0) NavUpdates.IsChecked = true;
+        };
+        Loaded += async (_, _) =>
+        {
+            if (!SettingsService.Instance.Current.CheckUpdatesOnStart) return;
+            await Task.Delay(4000);
+            await UpdateService.Instance.CheckAsync(notify: true);
+        };
+    }
+
+    private void UpdateBadgeCount()
+    {
+        int n = UpdateService.Instance.Count;
+        UpdateBadge.Visibility = n > 0 ? Visibility.Visible : Visibility.Collapsed;
+        UpdateBadgeText.Text = n.ToString();
     }
 
     private void Nav_Checked(object sender, RoutedEventArgs e)
@@ -30,6 +54,7 @@ public partial class MainWindow : Window
         {
             "settings" => _settings,
             "about" => _about,
+            "updates" => _updates,
             _ => _library,
         };
     }
@@ -57,6 +82,8 @@ public partial class MainWindow : Window
     }
 
     private void LogOpenFolder_Click(object sender, RoutedEventArgs e) => OpenFolder(StatusService.Instance.LogFolder);
+
+    private void Report_Click(object sender, RoutedEventArgs e) => ReportWindow.Open("Problem report");
 
     private void LogClear_Click(object sender, RoutedEventArgs e) => StatusService.Instance.Entries.Clear();
 

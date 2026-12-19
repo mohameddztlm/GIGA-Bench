@@ -14,9 +14,11 @@ public partial class App : Application
         DispatcherUnhandledException += (_, args) =>
         {
             StatusService.Instance.Error(Loc.Instance.Format("Status_Error", args.Exception.Message));
-            MessageBox.Show(args.Exception.Message, Loc.Instance["Error_Title"],
-                MessageBoxButton.OK, MessageBoxImage.Error);
             args.Handled = true;
+            var answer = MessageBox.Show(Loc.Instance.Format("Rep_AskAfterError", args.Exception.Message), Loc.Instance["Error_Title"],
+                MessageBoxButton.YesNo, MessageBoxImage.Error);
+            if (answer == MessageBoxResult.Yes)
+                ReportWindow.Open("Unexpected error in GIGA Bench", args.Exception);
         };
         AppDomain.CurrentDomain.UnhandledException += (_, args) =>
             StatusService.Instance.Error(Loc.Instance.Format("Status_Error", args.ExceptionObject));
@@ -39,6 +41,7 @@ public partial class App : Application
     protected override void OnExit(ExitEventArgs e)
     {
         GameWatcher.Stop();
+        TrayService.Stop();
         base.OnExit(e);
     }
 

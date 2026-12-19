@@ -159,6 +159,7 @@ public static class HelixInstaller
 
         // The marker is written first, so a failure halfway can still be undone by Remove
         var added = items.Select(i => i.target).Append("OptiScaler.log").ToList();
+        added.Add("#helixsr=" + HelixManager.Instance.Version);   // lines starting with # are notes, not files
         File.WriteAllLines(Path.Combine(game, MarkerFile), added);
 
         try
@@ -187,6 +188,38 @@ public static class HelixInstaller
         g.HelixInstalled = true;
         g.NotifyChanged();
         GameLibrary.Instance.SaveCache();
+    }
+
+    /// <summary>The HelixSR version GIGA Bench put in this game ("" for installs older than this note).</summary>
+    public static string InstalledVersion(GameInfo g)
+    {
+        try
+        {
+            var marker = Path.Combine(g.ExeDir, MarkerFile);
+            if (!File.Exists(marker)) return "";
+            var line = File.ReadAllLines(marker).FirstOrDefault(l => l.StartsWith("#helixsr="));
+            return line?["#helixsr=".Length..].Trim() ?? "";
+        }
+        catch { return ""; }
+    }
+
+    /// <summary>Puts the HelixSR from the tools folder into the game again, keeping the game's picture settings.</summary>
+    public static void Update(GameInfo g)
+    {
+        var settings = GameSettings.Read(g);
+        Remove(g);
+        Install(g);
+        try
+        {
+            GameSettings.SetModel(g, settings.Model);
+            GameSettings.SetRatio(g, settings.Ratio);
+            GameSettings.SetSharpness(g, settings.SharpnessOn, settings.Sharpness);
+            GameSettings.SetDeepReuse(g, settings.DeepReuse);
+            GameSettings.SetInt8(g, settings.Int8);
+            GameSettings.SetReflex(g, settings.Reflex);
+            GameSettings.SetNetworkResolution(g, settings.NetworkResolution);
+        }
+        catch { }   // a setting the new version does not have stays at its default
     }
 
     // ---------------- Remove ----------------

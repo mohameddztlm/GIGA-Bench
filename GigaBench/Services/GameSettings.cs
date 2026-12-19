@@ -28,6 +28,68 @@ public static class GameSettings
         public string DeepReuse { get; set; } = "auto";   // auto, exact, 1:2, 1:4
         public string Int8 { get; set; } = "auto";        // auto, on, off
         public string Reflex { get; set; } = "auto";      // auto, on, off
+        public double Ratio { get; set; }                 // 0 = the game's choice
+        public string NetworkResolution { get; set; } = "full";   // full or fast (HelixSR, Ultra Performance)
+    }
+
+    // ---------------- GIGA presets (several settings at once, per GPU) ----------------
+
+    public sealed record Preset(string Key, string Model, double Ratio, string DeepReuse, string NetRes, bool SharpOn, double Sharp);
+
+    /// <summary>
+    /// GIGA Bench's levels. Starting values from HelixSR's own notes (DeepReuse up to ~23% faster,
+    /// NetworkResolution fast ~30% less GPU time at Ultra Performance); the benchmark stage tunes them per GPU.
+    /// </summary>
+    public static Preset[] PresetsFor(GameInfo g)
+    {
+        var gpu = GpuDetector.Primary()?.Support ?? GpuSupport.Unknown;
+        bool kOk = PresetKAvailable(g) && gpu is not (GpuSupport.Supported32 or GpuSupport.Unsupported or GpuSupport.Experimental);
+        return new[]
+        {
+            new Preset("best", kOk ? "K" : "E", 1.5, "exact", "full", true, 0.2),
+            new Preset("balanced", "E", 1.5, "1:2", "full", false, 0.3),
+            new Preset("performance", "E", 1.7, "1:2", "full", false, 0.3),
+            new Preset("max", "E", 2.0, "1:4", "fast", false, 0.3),
+        };
+    }
+
+    /// <summary>The preset these values match, or "custom".</summary>
+    public static string MatchPreset(GameInfo g, Values v)
+    {
+        foreach (var p in PresetsFor(g))
+        {
+            if (p.Model == v.Model && Math.Abs(p.Ratio - v.Ratio) < 0.01 &&
+                p.DeepReuse.Equals(v.DeepReuse, StringComparison.OrdinalIgnoreCase) &&
+                p.NetRes.Equals(v.NetworkResolution, StringComparison.OrdinalIgnoreCase) &&
+                p.SharpOn == v.SharpnessOn)
+                return p.Key;
+        }
+        return "custom";
+    }
+
+    public static void ApplyPreset(GameInfo g, string key)
+    {
+        var p = PresetsFor(g).First(x => x.Key == key);
+        SetModel(g, p.Model);
+        SetRatio(g, p.Ratio);
+        SetDeepReuse(g, p.DeepReuse);
+        SetNetworkResolution(g, p.NetRes);
+        SetSharpness(g, p.SharpOn, p.Sharp);
+    }
+
+    // ---------------- Changes not applied yet ----------------
+
+    /// <summary>When GIGA Bench last changed a game's settings (the game reads them only when it starts).</summary>
+    public static readonly Dictionary<string, DateTime> ChangedAt = new(StringComparer.OrdinalIgnoreCase);
+
+    private static void MarkChanged(GameInfo g)
+    {
+        lock (ChangedAt) ChangedAt[g.ExeDir] = DateTime.Now;
+    }
+
+    public static DateTime LastChange(string exeDir)
+    {
+        lock (ChangedAt) return ChangedAt.TryGetValue(exeDir, out var t) ? t : DateTime.MinValue;
     }
 
     private static string OptiIni(GameInfo g) => Path.Combine(g.ExeDir, "OptiScaler.ini");
@@ -46,8 +108,11 @@ public static class GameSettings
         if (Get(ini, "UpscaleRatio", "UpscaleRatioOverrideEnabled") == "true" &&
             double.TryParse(Get(ini, "UpscaleRatio", "UpscaleRatioOverrideValue"), NumberStyles.Float, CultureInfo.InvariantCulture, out var r))
         {
+            v.Ratio = r;
             v.Quality = QualityModes.Where(q => q.Ratio > 0).OrderBy(q => Math.Abs(q.Ratio - r)).First().Key;
         }
+        var hxIni = ReadLines(Path.Combine(HelixDir(g), "helixsr.ini"));
+        v.NetworkResolution = Get(hxIni, "Upscaling", "NetworkResolution") is { Length: > 0 } nr ? nr : "full";
 
         v.SharpnessOn = Get(ini, "Sharpness", "OverrideSharpness") == "true";
         if (double.TryParse(Get(ini, "Sharpness", "Sharpness"), NumberStyles.Float, CultureInfo.InvariantCulture, out var s))
@@ -88,6 +153,28 @@ public static class GameSettings
                 Set(ini, "UpscaleRatio", "UpscaleRatioOverrideValue", ratio.ToString("0.0#", CultureInfo.InvariantCulture));
             }
         });
+    }
+
+    public static void SetRatio(GameInfo g, double ratio)
+    {
+        if (ratio <= 0) { SetQuality(g, "game"); return; }
+        var key = QualityModes.FirstOrDefault(q => q.Ratio > 0 && Math.Abs(q.Ratio - ratio) < 0.01).Key;
+        if (key != null) { SetQuality(g, key); return; }
+        Edit(g, ini =>
+        {
+            Set(ini, "UpscaleRatio", "UpscaleRatioOverrideEnabled", "true");
+            Set(ini, "UpscaleRatio", "UpscaleRatioOverrideValue", ratio.ToString("0.0#", CultureInfo.InvariantCulture));
+        });
+    }
+
+    /// <summary>HelixSR's own setting, kept in HelixSR\helixsr.ini (HelixSR Scaler keeps settings it does not manage).</summary>
+    public static void SetNetworkResolution(GameInfo g, string value)
+    {
+        var file = Path.Combine(HelixDir(g), "helixsr.ini");
+        var lines = ReadLines(file);
+        Set(lines, "Upscaling", "NetworkResolution", value);
+        File.WriteAllLines(file, lines);
+        MarkChanged(g);
     }
 
     public static void SetSharpness(GameInfo g, bool on, double value)
@@ -150,6 +237,8 @@ public static class GameSettings
             File.WriteAllLines(iniFile, ini);
         }
 
+        MarkChanged(g);
+
         // HelixSR does not use OptiScaler's render preset override
         Edit(g, lines =>
         {
@@ -197,6 +286,7 @@ public static class GameSettings
         var lines = File.ReadAllLines(file).ToList();
         change(lines);
         File.WriteAllLines(file, lines);
+        MarkChanged(g);
     }
 
     private static string Get(List<string> lines, string section, string key)

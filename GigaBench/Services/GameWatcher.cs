@@ -117,6 +117,13 @@ public static class GameWatcher
     private static string BuildText(GameInfo g, Process process, string position)
     {
         var body = BuildBody(g, process);
+
+        // Settings changed in GIGA Bench after the game started: the game reads them only when it starts
+        DateTime started;
+        try { started = process.StartTime; } catch { started = DateTime.MaxValue; }
+        if (GameSettings.LastChange(g.ExeDir) > started)
+            body += "\n<C=FFB020>GIGA settings changed: restart the game to apply them<C>";
+
         int lines = body.Split('\n').Length;
         return PositionTag(position, process, lines) + body;
     }
