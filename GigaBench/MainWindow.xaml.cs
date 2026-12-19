@@ -34,6 +34,19 @@ public partial class MainWindow : Window
         };
     }
 
+    /// <summary>Opens a game's page in the main area.</summary>
+    public void ShowGame(Models.GameInfo game)
+    {
+        PageHost.Content = new GamePage(game);
+    }
+
+    /// <summary>Back to the game library.</summary>
+    public void ShowLibrary()
+    {
+        if (NavLibrary.IsChecked == true) PageHost.Content = _library;
+        else NavLibrary.IsChecked = true;
+    }
+
     private void LangSwitch_Click(object sender, RoutedEventArgs e) =>
         App.SetLanguage(Loc.Instance.Language == "ar" ? "en" : "ar");
 

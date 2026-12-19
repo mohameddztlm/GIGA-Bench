@@ -40,6 +40,9 @@ public sealed class GameInfo : INotifyPropertyChanged
         }
     }
 
+    /// <summary>Refreshes everything shown for this game (after install / remove).</summary>
+    public void NotifyChanged() => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(string.Empty));
+
     private ImageSource? _posterImage;
     private ImageSource? _iconImage;
 

@@ -68,6 +68,7 @@ public sealed class GameLibrary
                 Run("Epic", GameScanner.ScanEpic);
                 Run("GOG", GameScanner.ScanGog);
                 Run("Xbox", GameScanner.ScanXbox);
+                Run(loc["Scan_OtherFolders"], GameScanner.ScanOtherFolders);
                 all.AddRange(manual);
 
                 // The same folder can show up twice (e.g. a game linked in two launchers)

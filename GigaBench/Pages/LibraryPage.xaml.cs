@@ -84,8 +84,8 @@ public partial class LibraryPage : UserControl
 
     private void Card_Click(object sender, MouseButtonEventArgs e)
     {
-        if ((sender as FrameworkElement)?.DataContext is GameInfo g)
-            StatusService.Instance.Info(Loc.Instance.Format("Status_Game_Selected", g.Name));
+        if ((sender as FrameworkElement)?.DataContext is GameInfo g && Window.GetWindow(this) is MainWindow main)
+            main.ShowGame(g);
     }
 
     // ---------- HelixSR banner ----------

@@ -74,6 +74,14 @@ public static class GameInspector
                     g.HasAntiCheat = true;
                     g.AntiCheatName = "BattlEye";
                 }
+                else if (lowerPath.Contains("\\vanguard\\") || lowerPath.Contains("\\punkbuster\\") ||
+                         lowerPath.Contains("\\nprotect\\") || lowerPath.Contains("\\xigncode"))
+                {
+                    g.HasAntiCheat = true;
+                    g.AntiCheatName = lowerPath.Contains("vanguard") ? "Vanguard"
+                                    : lowerPath.Contains("punkbuster") ? "PunkBuster"
+                                    : lowerPath.Contains("nprotect") ? "nProtect" : "XIGNCODE";
+                }
 
                 if (lowerName == "nvngx_dlss.dll")
                 {

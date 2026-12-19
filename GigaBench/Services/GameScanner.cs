@@ -31,6 +31,14 @@ public static class GameScanner
                 libraries.Add(m.Groups[1].Value.Replace("\\\\", "\\"));
         }
 
+        // Libraries on every drive, also ones Steam lost track of (after reinstalling Steam or Windows)
+        foreach (var drive in FixedDrives())
+        {
+            foreach (var sub in new[] { "SteamLibrary", "Steam", @"Games\SteamLibrary", @"Games\Steam",
+                                         @"Program Files (x86)\Steam", @"Program Files\Steam" })
+                libraries.Add(Path.Combine(drive, sub));
+        }
+
         foreach (var lib in libraries.Distinct(StringComparer.OrdinalIgnoreCase))
         {
             var apps = Path.Combine(lib, "steamapps");
@@ -110,6 +118,105 @@ public static class GameScanner
             return Pick("library_600x900") ?? Pick("header") ?? Pick("library_capsule") ?? "";
         }
         catch { return ""; }
+    }
+
+    private static IEnumerable<string> FixedDrives()
+    {
+        foreach (var d in DriveInfo.GetDrives())
+        {
+            bool ok;
+            try { ok = d.DriveType == DriveType.Fixed && d.IsReady; } catch { ok = false; }
+            if (ok) yield return d.RootDirectory.FullName;
+        }
+    }
+
+    // ---------------- Other folders (games without a launcher, EA, Ubisoft, Rockstar, Amazon...) ----------------
+
+    private static readonly string[] GameContainers =
+    {
+        "Games", "GOG Games", "EA Games", "Epic Games",
+        @"Program Files\EA Games", @"Program Files\Electronic Arts", @"Program Files (x86)\Origin Games",
+        @"Program Files\Epic Games", @"Program Files\Rockstar Games", @"Program Files\Amazon Games\Library",
+        @"Amazon Games\Library", @"Program Files (x86)\Ubisoft\Ubisoft Game Launcher\games",
+        @"Program Files\Ubisoft\Ubisoft Game Launcher\games",
+    };
+
+    private static readonly string[] NotGameFolders =
+    {
+        "SteamLibrary", "Steam", "Launcher", "DirectXRedist", "Epic Online Services", "Quixel Bridge",
+        "Ubisoft Game Launcher", "EA Desktop", "XboxGames", "GOG Galaxy", "Rockstar Games Launcher", "Social Club",
+    };
+
+    /// <summary>
+    /// Game folders that no launcher lists: every child of the usual game folders on every drive
+    /// that looks like a game (an upscaler DLL next to an exe, or an Unreal -Shipping exe).
+    /// </summary>
+    public static List<GameInfo> ScanOtherFolders()
+    {
+        var list = new List<GameInfo>();
+        foreach (var drive in FixedDrives())
+        {
+            foreach (var container in GameContainers)
+            {
+                var dir = Path.Combine(drive, container);
+                if (!Directory.Exists(dir)) continue;
+                IEnumerable<string> children;
+                try { children = Directory.EnumerateDirectories(dir).ToList(); } catch { continue; }
+
+                foreach (var child in children)
+                {
+                    var name = Path.GetFileName(child);
+                    if (NotGameFolders.Any(n => n.Equals(name, StringComparison.OrdinalIgnoreCase))) continue;
+                    if (name.StartsWith("UE_", StringComparison.OrdinalIgnoreCase)) continue;   // Unreal Engine itself
+                    if (!LooksLikeGame(child)) continue;
+
+                    list.Add(new GameInfo
+                    {
+                        Id = "other:" + child.ToLowerInvariant(),
+                        Name = name,
+                        Platform = "Other",
+                        InstallDir = child,
+                    });
+                }
+            }
+        }
+        return list;
+    }
+
+    /// <summary>An exe plus an upscaler DLL, or an Unreal -Shipping exe; not an editor.</summary>
+    public static bool LooksLikeGame(string dir)
+    {
+        var options = new EnumerationOptions
+        {
+            RecurseSubdirectories = true,
+            MaxRecursionDepth = 8,
+            IgnoreInaccessible = true,
+            AttributesToSkip = FileAttributes.ReparsePoint | FileAttributes.System,
+        };
+        bool hasExe = false, hasUpscaler = false;
+        int count = 0;
+        try
+        {
+            foreach (var file in Directory.EnumerateFiles(dir, "*", options))
+            {
+                if (++count > 40_000) break;
+                var name = Path.GetFileName(file).ToLowerInvariant();
+                if (name is "unrealeditor.exe" or "ue4editor.exe" or "blender.exe") return false;
+                if (name.EndsWith(".exe"))
+                {
+                    hasExe = true;
+                    if (name.Contains("-shipping")) return true;
+                }
+                else if (name == "nvngx_dlss.dll" || name.StartsWith("libxess") ||
+                         name.StartsWith("amd_fidelityfx") || name.StartsWith("ffx_fsr"))
+                {
+                    hasUpscaler = true;
+                }
+                if (hasExe && hasUpscaler) return true;
+            }
+        }
+        catch { }
+        return false;
     }
 
     // ---------------- Epic ----------------

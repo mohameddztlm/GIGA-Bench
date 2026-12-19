@@ -135,6 +135,9 @@
                              Checked="Platform_Checked" Content="GOG"/>
                 <RadioButton GroupName="Platform" Tag="Xbox" Style="{StaticResource SegButton}" Margin="0,0,0,6"
                              Checked="Platform_Checked" Content="Xbox"/>
+                <RadioButton GroupName="Platform" Tag="Other" Style="{StaticResource SegButton}" Margin="0,0,0,6"
+                             Checked="Platform_Checked"
+                             Content="{Binding [Filter_Other], Source={x:Static svc:Loc.Instance}}"/>
                 <RadioButton GroupName="Platform" Tag="Manual" Style="{StaticResource SegButton}" Margin="0,0,0,6"
                              Checked="Platform_Checked"
                              Content="{Binding [Filter_Manual], Source={x:Static svc:Loc.Instance}}"/>
