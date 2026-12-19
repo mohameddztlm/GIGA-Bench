@@ -14,6 +14,7 @@ public partial class GamePage : UserControl
     private readonly GameInfo _game;
     private HelixInstaller.CheckResult? _check;
     private bool _working;
+    private bool _loadingSettings;
 
     public GamePage(GameInfo game)
     {
@@ -78,6 +79,9 @@ public partial class GamePage : UserControl
             StateText.Text = check ? loc["Game_State_Ready_Text"] : loc["Game_State_Blocked_Text"];
         }
 
+        LaunchButton.Visibility = ours ? Visibility.Visible : Visibility.Collapsed;
+        SettingsCard.Visibility = ours ? Visibility.Visible : Visibility.Collapsed;
+        if (ours) LoadSettings();
         InstallButton.Visibility = ours ? Visibility.Collapsed : Visibility.Visible;
         RemoveButton.Visibility = ours ? Visibility.Visible : Visibility.Collapsed;
         InstallButton.IsEnabled = check && !_working;
@@ -110,6 +114,136 @@ public partial class GamePage : UserControl
         row.Children.Add(icon);
         row.Children.Add(new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap });
         CheckLines.Children.Add(row);
+    }
+
+    // ---------- Picture settings ----------
+
+    private void LoadSettings()
+    {
+        _loadingSettings = true;
+        try
+        {
+            var v = GameSettings.Read(_game);
+            Select(ModelPanel, v.Model);
+            Select(QualityPanel, v.Quality);
+            Select(DeepReusePanel, v.DeepReuse);
+            Select(Int8Panel, v.Int8);
+            Select(ReflexPanel, v.Reflex);
+            SharpOn.IsChecked = v.SharpnessOn;
+            SharpSlider.Value = v.Sharpness;
+            SharpSlider.IsEnabled = v.SharpnessOn;
+            SharpValue.Text = v.Sharpness.ToString("0.00");
+
+            var gpu = GpuDetector.Primary()?.Support ?? GpuSupport.Unknown;
+            bool kBuilt = GameSettings.PresetKAvailable(_game);
+            ModelK.IsEnabled = kBuilt && gpu != GpuSupport.Supported32 && gpu != GpuSupport.Unsupported;
+            ModelHint.Text = !kBuilt ? Loc.Instance["Pic_K_NotBuilt"]
+                           : !ModelK.IsEnabled ? Loc.Instance["Pic_K_NotForGpu"]
+                           : Loc.Instance["Pic_Model_Hint"];
+            QualityHint.Text = Loc.Instance["Pic_QH_" + v.Quality];
+        }
+        catch (Exception ex)
+        {
+            StatusService.Instance.Warning(Loc.Instance.Format("Status_Error", ex.Message));
+        }
+        finally { _loadingSettings = false; }
+    }
+
+    private static void Select(Panel panel, string tag)
+    {
+        foreach (var rb in panel.Children.OfType<RadioButton>())
+            rb.IsChecked = string.Equals(rb.Tag as string, tag, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static string TagOf(object sender) => (sender as FrameworkElement)?.Tag as string ?? "";
+
+    private void Apply(Action change, string? label = null)
+    {
+        if (_loadingSettings) return;
+        var loc = Loc.Instance;
+        try
+        {
+            change();
+            StatusService.Instance.Success(loc.Format("Pic_Saved", label ?? "", _game.Name));
+            if (HelixInstaller.IsGameRunning(_game)) StatusService.Instance.Warning(loc["Pic_RestartNow"]);
+        }
+        catch (Exception ex)
+        {
+            StatusService.Instance.Error(loc.Format("Status_Error", ex.Message));
+            LoadSettings();   // show what is really in the files
+        }
+    }
+
+    private void Model_Checked(object sender, RoutedEventArgs e)
+    {
+        var tag = TagOf(sender);
+        Apply(() => GameSettings.SetModel(_game, tag), Loc.Instance["Pic_Model" + tag]);
+    }
+
+    private void Quality_Checked(object sender, RoutedEventArgs e)
+    {
+        var tag = TagOf(sender);
+        if (!_loadingSettings) QualityHint.Text = Loc.Instance["Pic_QH_" + tag];
+        Apply(() => GameSettings.SetQuality(_game, tag), Loc.Instance["Pic_Q_" + tag]);
+    }
+
+    private void Sharp_Changed(object sender, RoutedEventArgs e)
+    {
+        if (SharpSlider == null) return;
+        bool on = SharpOn.IsChecked == true;
+        SharpSlider.IsEnabled = on;
+        Apply(() => GameSettings.SetSharpness(_game, on, SharpSlider.Value), Loc.Instance["Pic_Sharpness"]);
+    }
+
+    private void SharpSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (SharpValue != null) SharpValue.Text = e.NewValue.ToString("0.00");
+    }
+
+    private void SharpSlider_DragCompleted(object sender, System.Windows.Controls.Primitives.DragCompletedEventArgs e) =>
+        Apply(() => GameSettings.SetSharpness(_game, SharpOn.IsChecked == true, SharpSlider.Value), Loc.Instance["Pic_Sharpness"]);
+
+    private void DeepReuse_Checked(object sender, RoutedEventArgs e)
+    {
+        var tag = TagOf(sender);
+        Apply(() => GameSettings.SetDeepReuse(_game, tag), "DeepReuse");
+    }
+
+    private void Int8_Checked(object sender, RoutedEventArgs e)
+    {
+        var tag = TagOf(sender);
+        Apply(() => GameSettings.SetInt8(_game, tag), "Int8");
+    }
+
+    private void Reflex_Checked(object sender, RoutedEventArgs e)
+    {
+        var tag = TagOf(sender);
+        Apply(() => GameSettings.SetReflex(_game, tag), "Reflex");
+    }
+
+    private void Launch_Click(object sender, RoutedEventArgs e)
+    {
+        var settings = SettingsService.Instance;
+        if (!settings.Current.HideLaunchGuide)
+        {
+            var quality = Loc.Instance["Pic_Q_" + GameSettings.Read(_game).Quality];
+            var guide = new LaunchGuideWindow(quality) { Owner = Window.GetWindow(this) };
+            if (guide.ShowDialog() != true) return;
+            if (guide.DontShowAgain)
+            {
+                settings.Current.HideLaunchGuide = true;
+                settings.Save();
+            }
+        }
+        try
+        {
+            GameSettings.Launch(_game);
+            StatusService.Instance.Info(Loc.Instance.Format("Game_Launched", _game.Name));
+        }
+        catch (Exception ex)
+        {
+            StatusService.Instance.Error(Loc.Instance.Format("Status_Error", ex.Message));
+        }
     }
 
     private static SolidColorBrush MakeBrush(string color) =>

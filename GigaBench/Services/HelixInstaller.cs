@@ -16,7 +16,7 @@ public static class HelixInstaller
     public const string MarkerFile = "GIGA_HelixSR_installed.txt";
     public const string BackupFolder = "GIGA_backup";
 
-    private static readonly string[] ProxyNames = { "dxgi.dll", "winmm.dll", "version.dll" };
+    private static readonly string[] ProxyNames = { "dxgi.dll", "winmm.dll", "version.dll", "dbghelp.dll", "winhttp.dll", "wininet.dll" };
 
     public enum CheckKind { Ok, Info, Warning, Error }
 

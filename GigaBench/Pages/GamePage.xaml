@@ -80,6 +80,13 @@
                                             <TextBlock Text="{Binding [Game_Remove], Source={x:Static svc:Loc.Instance}}"/>
                                         </StackPanel>
                                     </Button>
+                                    <Button x:Name="LaunchButton" Style="{StaticResource PrimaryButton}" Click="Launch_Click"
+                                            Visibility="Collapsed">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Style="{StaticResource Icon}" Text="&#xE768;"/>
+                                            <TextBlock Text="{Binding [Game_Launch], Source={x:Static svc:Loc.Instance}}"/>
+                                        </StackPanel>
+                                    </Button>
                                     <Button x:Name="InstallButton" Style="{StaticResource PrimaryButton}" Click="Install_Click">
                                         <StackPanel Orientation="Horizontal">
                                             <TextBlock Style="{StaticResource Icon}" Text="&#xE896;"/>
@@ -113,6 +120,93 @@
                                        Text="{Binding [Game_HowTo_Title], Source={x:Static svc:Loc.Instance}}"/>
                             <TextBlock TextWrapping="Wrap" LineHeight="26"
                                        Text="{Binding [Game_HowTo], Source={x:Static svc:Loc.Instance}}"/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Picture settings -->
+                    <Border x:Name="SettingsCard" Style="{StaticResource Card}" Visibility="Collapsed">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource CardTitle}" Margin="0,0,0,4"
+                                       Text="{Binding [Pic_Title], Source={x:Static svc:Loc.Instance}}"/>
+                            <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,16"
+                                       Text="{Binding [Pic_RestartNote], Source={x:Static svc:Loc.Instance}}"/>
+
+                            <TextBlock FontWeight="SemiBold" Margin="0,0,0,8" Text="{Binding [Pic_Model], Source={x:Static svc:Loc.Instance}}"/>
+                            <WrapPanel x:Name="ModelPanel">
+                                <RadioButton x:Name="ModelE" GroupName="Model" Tag="E" Style="{StaticResource SegButton}" Margin="0,0,0,6"
+                                             Checked="Model_Checked" Content="{Binding [Pic_ModelE], Source={x:Static svc:Loc.Instance}}"/>
+                                <RadioButton x:Name="ModelK" GroupName="Model" Tag="K" Style="{StaticResource SegButton}" Margin="0,0,0,6"
+                                             Checked="Model_Checked" Content="{Binding [Pic_ModelK], Source={x:Static svc:Loc.Instance}}"/>
+                            </WrapPanel>
+                            <TextBlock x:Name="ModelHint" Style="{StaticResource Hint}" Margin="0,2,0,16"/>
+
+                            <TextBlock FontWeight="SemiBold" Margin="0,0,0,8" Text="{Binding [Pic_Quality], Source={x:Static svc:Loc.Instance}}"/>
+                            <WrapPanel x:Name="QualityPanel">
+                                <RadioButton GroupName="Quality" Tag="game" Style="{StaticResource SegButton}" Margin="0,0,0,6"
+                                             Checked="Quality_Checked" Content="{Binding [Pic_Q_game], Source={x:Static svc:Loc.Instance}}"/>
+                                <RadioButton GroupName="Quality" Tag="dlaa" Style="{StaticResource SegButton}" Margin="0,0,0,6"
+                                             Checked="Quality_Checked" Content="{Binding [Pic_Q_dlaa], Source={x:Static svc:Loc.Instance}}"/>
+                                <RadioButton GroupName="Quality" Tag="quality" Style="{StaticResource SegButton}" Margin="0,0,0,6"
+                                             Checked="Quality_Checked" Content="{Binding [Pic_Q_quality], Source={x:Static svc:Loc.Instance}}"/>
+                                <RadioButton GroupName="Quality" Tag="balanced" Style="{StaticResource SegButton}" Margin="0,0,0,6"
+                                             Checked="Quality_Checked" Content="{Binding [Pic_Q_balanced], Source={x:Static svc:Loc.Instance}}"/>
+                                <RadioButton GroupName="Quality" Tag="performance" Style="{StaticResource SegButton}" Margin="0,0,0,6"
+                                             Checked="Quality_Checked" Content="{Binding [Pic_Q_performance], Source={x:Static svc:Loc.Instance}}"/>
+                                <RadioButton GroupName="Quality" Tag="ultra" Style="{StaticResource SegButton}" Margin="0,0,0,6"
+                                             Checked="Quality_Checked" Content="{Binding [Pic_Q_ultra], Source={x:Static svc:Loc.Instance}}"/>
+                            </WrapPanel>
+                            <TextBlock x:Name="QualityHint" Style="{StaticResource Hint}" Margin="0,2,0,16"/>
+
+                            <TextBlock FontWeight="SemiBold" Margin="0,0,0,8" Text="{Binding [Pic_Sharpness], Source={x:Static svc:Loc.Instance}}"/>
+                            <DockPanel Margin="0,0,0,6">
+                                <TextBlock x:Name="SharpValue" DockPanel.Dock="Right" FontFamily="Consolas" VerticalAlignment="Center"
+                                           FlowDirection="LeftToRight"/>
+                                <CheckBox x:Name="SharpOn" Style="{StaticResource Toggle}" Checked="Sharp_Changed" Unchecked="Sharp_Changed"
+                                          Content="{Binding [Pic_SharpOverride], Source={x:Static svc:Loc.Instance}}"/>
+                            </DockPanel>
+                            <Slider x:Name="SharpSlider" Minimum="0" Maximum="1" TickFrequency="0.05" IsSnapToTickEnabled="True"
+                                    Foreground="{StaticResource Accent}" Margin="0,0,0,4" FlowDirection="LeftToRight"
+                                    ValueChanged="SharpSlider_ValueChanged" Thumb.DragCompleted="SharpSlider_DragCompleted"/>
+                            <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,16"
+                                       Text="{Binding [Pic_Sharpness_Hint], Source={x:Static svc:Loc.Instance}}"/>
+
+                            <TextBlock FontWeight="SemiBold" Margin="0,0,0,8" Text="DeepReuse"/>
+                            <WrapPanel x:Name="DeepReusePanel">
+                                <RadioButton GroupName="DeepReuse" Tag="auto" Style="{StaticResource SegButton}" Margin="0,0,0,6"
+                                             Checked="DeepReuse_Checked" Content="{Binding [Pic_Auto], Source={x:Static svc:Loc.Instance}}"/>
+                                <RadioButton GroupName="DeepReuse" Tag="exact" Style="{StaticResource SegButton}" Margin="0,0,0,6"
+                                             Checked="DeepReuse_Checked" Content="{Binding [Pic_DR_exact], Source={x:Static svc:Loc.Instance}}"/>
+                                <RadioButton GroupName="DeepReuse" Tag="1:2" Style="{StaticResource SegButton}" Margin="0,0,0,6"
+                                             Checked="DeepReuse_Checked" Content="{Binding [Pic_DR_12], Source={x:Static svc:Loc.Instance}}"/>
+                                <RadioButton GroupName="DeepReuse" Tag="1:4" Style="{StaticResource SegButton}" Margin="0,0,0,6"
+                                             Checked="DeepReuse_Checked" Content="{Binding [Pic_DR_14], Source={x:Static svc:Loc.Instance}}"/>
+                            </WrapPanel>
+                            <TextBlock Style="{StaticResource Hint}" Margin="0,2,0,16"
+                                       Text="{Binding [Pic_DeepReuse_Hint], Source={x:Static svc:Loc.Instance}}"/>
+
+                            <TextBlock FontWeight="SemiBold" Margin="0,0,0,8" Text="{Binding [Pic_Int8], Source={x:Static svc:Loc.Instance}}"/>
+                            <WrapPanel x:Name="Int8Panel">
+                                <RadioButton GroupName="Int8" Tag="auto" Style="{StaticResource SegButton}" Margin="0,0,0,6"
+                                             Checked="Int8_Checked" Content="{Binding [Pic_Auto], Source={x:Static svc:Loc.Instance}}"/>
+                                <RadioButton GroupName="Int8" Tag="on" Style="{StaticResource SegButton}" Margin="0,0,0,6"
+                                             Checked="Int8_Checked" Content="{Binding [Pic_On], Source={x:Static svc:Loc.Instance}}"/>
+                                <RadioButton GroupName="Int8" Tag="off" Style="{StaticResource SegButton}" Margin="0,0,0,6"
+                                             Checked="Int8_Checked" Content="{Binding [Pic_Off], Source={x:Static svc:Loc.Instance}}"/>
+                            </WrapPanel>
+                            <TextBlock Style="{StaticResource Hint}" Margin="0,2,0,16"
+                                       Text="{Binding [Pic_Int8_Hint], Source={x:Static svc:Loc.Instance}}"/>
+
+                            <TextBlock FontWeight="SemiBold" Margin="0,0,0,8" Text="{Binding [Pic_Reflex], Source={x:Static svc:Loc.Instance}}"/>
+                            <WrapPanel x:Name="ReflexPanel">
+                                <RadioButton GroupName="Reflex" Tag="auto" Style="{StaticResource SegButton}" Margin="0,0,0,6"
+                                             Checked="Reflex_Checked" Content="{Binding [Pic_ReflexGame], Source={x:Static svc:Loc.Instance}}"/>
+                                <RadioButton GroupName="Reflex" Tag="on" Style="{StaticResource SegButton}" Margin="0,0,0,6"
+                                             Checked="Reflex_Checked" Content="{Binding [Pic_On], Source={x:Static svc:Loc.Instance}}"/>
+                                <RadioButton GroupName="Reflex" Tag="off" Style="{StaticResource SegButton}" Margin="0,0,0,6"
+                                             Checked="Reflex_Checked" Content="{Binding [Pic_Off], Source={x:Static svc:Loc.Instance}}"/>
+                            </WrapPanel>
+                            <TextBlock Style="{StaticResource Hint}" Margin="0,2,0,0"
+                                       Text="{Binding [Pic_Reflex_Hint], Source={x:Static svc:Loc.Instance}}"/>
                         </StackPanel>
                     </Border>
 

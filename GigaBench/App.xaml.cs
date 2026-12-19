@@ -33,6 +33,13 @@ public partial class App : Application
         if (gpu != null)
             StatusService.Instance.Info(Loc.Instance.Format("Gpu_Detected", gpu.Name, gpu.DriverVersion));
         StatusService.Instance.Success(Loc.Instance["Status_Ready"]);
+        GameWatcher.Start();
+    }
+
+    protected override void OnExit(ExitEventArgs e)
+    {
+        GameWatcher.Stop();
+        base.OnExit(e);
     }
 
     /// <summary>Changes the interface language everywhere and saves it.</summary>

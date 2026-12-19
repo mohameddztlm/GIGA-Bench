@@ -23,6 +23,35 @@
                 </StackPanel>
             </Border>
 
+            <!-- Text inside the game -->
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource CardTitle}"
+                               Text="{Binding [Osd_Title], Source={x:Static svc:Loc.Instance}}"/>
+                    <CheckBox x:Name="OverlayBox" Style="{StaticResource Toggle}" Margin="0,0,0,8"
+                              Checked="Overlay_Changed" Unchecked="Overlay_Changed"
+                              Content="{Binding [Osd_Show], Source={x:Static svc:Loc.Instance}}"/>
+                    <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,14"
+                               Text="{Binding [Osd_Hint], Source={x:Static svc:Loc.Instance}}"/>
+                    <TextBlock Margin="0,0,0,8" Text="{Binding [Osd_Position], Source={x:Static svc:Loc.Instance}}"/>
+                    <WrapPanel x:Name="PositionPanel" Margin="0,0,0,12">
+                        <RadioButton GroupName="OsdPos" Tag="underosd" Style="{StaticResource SegButton}" Margin="0,0,0,6"
+                                     Checked="Position_Checked" Content="{Binding [Osd_UnderMsi], Source={x:Static svc:Loc.Instance}}"/>
+                        <RadioButton GroupName="OsdPos" Tag="topleft" Style="{StaticResource SegButton}" Margin="0,0,0,6"
+                                     Checked="Position_Checked" Content="{Binding [Osd_TopLeft], Source={x:Static svc:Loc.Instance}}"/>
+                    </WrapPanel>
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                            <Button x:Name="RtssStartButton" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0"
+                                    Click="RtssStart_Click" Content="{Binding [Osd_StartRtss], Source={x:Static svc:Loc.Instance}}"/>
+                            <Button x:Name="RtssGetButton" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0"
+                                    Click="RtssGet_Click" Content="{Binding [Osd_GetRtss], Source={x:Static svc:Loc.Instance}}"/>
+                        </StackPanel>
+                        <TextBlock x:Name="RtssText" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                    </DockPanel>
+                </StackPanel>
+            </Border>
+
             <!-- Folders -->
             <Border Style="{StaticResource Card}">
                 <StackPanel>
