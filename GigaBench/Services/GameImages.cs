@@ -1,4 +1,5 @@
 using System.IO;
+using System.Net.Http;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
@@ -11,15 +12,23 @@ namespace GigaBench.Services;
 /// <summary>Loads a game's cover art, or its exe icon when there is none. Safe on a background thread.</summary>
 public static class GameImages
 {
+    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(10) };
+
+    private static string CoversFolder => Path.Combine(SettingsService.DataFolder, "covers");
+
     public static (ImageSource? poster, ImageSource? icon) Load(GameInfo g)
     {
         try
         {
-            if (!string.IsNullOrEmpty(g.ImageFile) && File.Exists(g.ImageFile))
+            var file = g.ImageFile;
+            if (string.IsNullOrEmpty(file) || !File.Exists(file))
+                file = GetSteamCover(g.SteamAppId);
+
+            if (!string.IsNullOrEmpty(file) && File.Exists(file))
             {
                 var bmp = new BitmapImage();
                 bmp.BeginInit();
-                bmp.UriSource = new Uri(g.ImageFile);
+                bmp.UriSource = new Uri(file);
                 bmp.DecodePixelWidth = 380;
                 bmp.CacheOption = BitmapCacheOption.OnLoad;
                 bmp.CreateOptions = BitmapCreateOptions.IgnoreColorProfile;
@@ -38,6 +47,37 @@ public static class GameImages
         catch { }
 
         return (null, null);
+    }
+
+    /// <summary>
+    /// When Steam has no cover saved on this PC, download the game's public cover from Steam once
+    /// and keep it in %LocalAppData%\GIGA_Bench\covers.
+    /// </summary>
+    private static string GetSteamCover(string appId)
+    {
+        if (string.IsNullOrEmpty(appId)) return "";
+        var target = Path.Combine(CoversFolder, appId + ".jpg");
+        if (File.Exists(target)) return target;
+
+        string[] urls =
+        {
+            $"https://cdn.cloudflare.steamstatic.com/steam/apps/{appId}/library_600x900_2x.jpg",
+            $"https://cdn.cloudflare.steamstatic.com/steam/apps/{appId}/library_600x900.jpg",
+            $"https://cdn.cloudflare.steamstatic.com/steam/apps/{appId}/header.jpg",
+        };
+        foreach (var url in urls)
+        {
+            try
+            {
+                var bytes = Http.GetByteArrayAsync(url).GetAwaiter().GetResult();
+                if (bytes.Length < 1000) continue;
+                Directory.CreateDirectory(CoversFolder);
+                File.WriteAllBytes(target, bytes);
+                return target;
+            }
+            catch { }
+        }
+        return "";
     }
 
     private static ImageSource? IconFromExe(string path)

@@ -26,16 +26,25 @@ public static class GameInspector
         "unins", "crash", "report", "redist", "setup", "dxsetup", "prereq", "cefprocess", "helper",
         "easyanticheat", "start_protected", "battleye", "beservice", "launcherpatcher", "dotnet",
         "uninstall", "quicksfv", "touchup", "cleanup", "vc_", "dxwebsetup", "ue4prereq",
+        "vconsole", "dedicated", "server", "editor", "benchmark", "configtool", "settings",
+    };
+
+    // Games whose anti-cheat (e.g. Valve VAC) leaves no files to detect: Steam app id -> name
+    private static readonly Dictionary<string, string> KnownAntiCheat = new()
+    {
+        ["730"] = "VAC", ["570"] = "VAC", ["440"] = "VAC", ["1422450"] = "VAC",
     };
 
     public static void Inspect(GameInfo g)
     {
+        var gameKey = Simplify(g.Name);
+        var folderKey = Simplify(Path.GetFileName(g.InstallDir.TrimEnd('\\')));
         g.HasDlss = g.HasFsr = g.HasXess = g.HasAntiCheat = g.HelixInstalled = false;
         g.DlssVersion = "";
         g.AntiCheatName = "";
 
-        string? bestExe = null;
-        long bestScore = long.MinValue;
+        var candidates = new List<(string path, long score)>();
+        var projectDirs = new List<string>();   // folders with a .uproject = Unreal project, not the exported game
 
         var options = new EnumerationOptions
         {
@@ -90,21 +99,56 @@ public static class GameInspector
                     try { score = new FileInfo(file).Length; } catch { continue; }
                     if (lowerName.Contains("-shipping")) score += 1L << 40;          // Unreal Engine game exe
                     if (lowerPath.Contains("\\binaries\\win64\\")) score += 1L << 38;
-                    if (score > bestScore)
-                    {
-                        bestScore = score;
-                        bestExe = file;
-                    }
+                    if (NameMatches(Path.GetFileNameWithoutExtension(name), gameKey, folderKey)) score += 1L << 39;
+                    // Exported (packaged) Unreal builds
+                    if (lowerPath.Contains("\\build\\windows") || lowerPath.Contains("windowsnoeditor") ||
+                        lowerPath.Contains("\\stagedbuilds\\") || lowerPath.Contains("\\packaged"))
+                        score += 1L << 41;
+                    candidates.Add((file, score));
+                }
+                else if (lowerName.EndsWith(".uproject"))
+                {
+                    projectDirs.Add(Path.GetDirectoryName(lowerPath) + "\\binaries\\");
                 }
             }
         }
         catch { }
+
+        // An exe inside an Unreal project's own Binaries folder is the editor/dev build: last choice
+        string? bestExe = candidates
+            .Select(c => (c.path, score: projectDirs.Any(d => c.path.ToLowerInvariant().StartsWith(d)) ? c.score - (1L << 42) : c.score))
+            .OrderByDescending(c => c.score)
+            .Select(c => c.path)
+            .FirstOrDefault();
+
+        if (!g.HasAntiCheat && KnownAntiCheat.TryGetValue(g.SteamAppId, out var ac))
+        {
+            g.HasAntiCheat = true;
+            g.AntiCheatName = ac;
+        }
 
         bool launcherExe = string.IsNullOrEmpty(g.ExePath) || !File.Exists(g.ExePath);
         bool shippingFound = bestExe != null && bestExe.Contains("-shipping", StringComparison.OrdinalIgnoreCase);
         if (launcherExe || shippingFound) g.ExePath = bestExe ?? "";
 
         g.ExeDir = g.ExePath == "" ? g.InstallDir : Path.GetDirectoryName(g.ExePath) ?? g.InstallDir;
+    }
+
+    /// <summary>Keeps only letters and digits, lower case: "Counter-Strike 2" -> "counterstrike2".</summary>
+    private static string Simplify(string text) =>
+        new string(text.ToLowerInvariant().Where(char.IsLetterOrDigit).ToArray());
+
+    private static bool NameMatches(string exeName, string gameKey, string folderKey)
+    {
+        var exe = Simplify(exeName.Replace("-Win64-Shipping", "", StringComparison.OrdinalIgnoreCase));
+        if (exe.Length < 3) return false;
+        foreach (var key in new[] { gameKey, folderKey })
+        {
+            if (key.Length < 3) continue;
+            if (key.Contains(exe) || exe.Contains(key)) return true;
+            if (key.Length >= 5 && exe.Length >= 5 && key[..5] == exe[..5]) return true;
+        }
+        return false;
     }
 
     private static string FileVersion(string file)

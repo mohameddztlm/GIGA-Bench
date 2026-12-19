@@ -40,6 +40,7 @@ public sealed class GameLibrary
         var status = StatusService.Instance;
         var loc = Loc.Instance;
         var manual = Games.Where(g => g.Platform == "Manual").ToList();
+        foreach (var m in manual) m.ExePath = "";   // choose the exe again with the latest rules
         status.SetBusy(true);
 
         try
@@ -104,6 +105,23 @@ public sealed class GameLibrary
             status.SetBusy(false);
             IsScanning = false;
         }
+    }
+
+    /// <summary>Adds a game chosen by hand and saves the list.</summary>
+    public void AddManual(GameInfo game)
+    {
+        Games.Add(game);
+        SaveCache();
+        LoadImagesInBackground(new List<GameInfo> { game });
+    }
+
+    /// <summary>Returns the game already in the library for this folder, if any.</summary>
+    public GameInfo? FindByFolder(string path)
+    {
+        var p = Normalize(path);
+        return Games.FirstOrDefault(g =>
+            Normalize(g.InstallDir) == p || Normalize(g.ExeDir) == p ||
+            p.StartsWith(Normalize(g.InstallDir) + "\\"));
     }
 
     public void SaveCache()

@@ -101,7 +101,10 @@ public static class GameScanner
         if (!Directory.Exists(dir)) return "";
         try
         {
-            var files = Directory.EnumerateFiles(dir, "*.jpg", SearchOption.AllDirectories).ToList();
+            var files = Directory.EnumerateFiles(dir, "*.*", SearchOption.AllDirectories)
+                .Where(f => f.EndsWith(".jpg", StringComparison.OrdinalIgnoreCase) ||
+                            f.EndsWith(".png", StringComparison.OrdinalIgnoreCase))
+                .ToList();
             string? Pick(string start) => files.FirstOrDefault(f =>
                 Path.GetFileName(f).StartsWith(start, StringComparison.OrdinalIgnoreCase));
             return Pick("library_600x900") ?? Pick("header") ?? Pick("library_capsule") ?? "";

@@ -35,7 +35,7 @@ public sealed class GameInfo : INotifyPropertyChanged
     {
         get
         {
-            try { return Path.GetPathRoot(InstallDir)?.TrimEnd('\\') ?? ""; }
+            try { return Path.GetPathRoot(InstallDir)?.TrimEnd('\\').ToUpperInvariant() ?? ""; }
             catch { return ""; }
         }
     }

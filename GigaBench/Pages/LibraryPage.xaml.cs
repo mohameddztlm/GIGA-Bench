@@ -54,8 +54,18 @@ public partial class LibraryPage : UserControl
         finally { ScanButton.IsEnabled = true; }
     }
 
-    private void AddManual_Click(object sender, RoutedEventArgs e) =>
-        StatusService.Instance.Warning(Loc.Instance["Status_Manual_Soon"]);
+    private void AddManual_Click(object sender, RoutedEventArgs e)
+    {
+        var window = new AddGameWindow { Owner = Window.GetWindow(this) };
+        if (window.ShowDialog() == true)
+        {
+            // Make sure the new game is visible
+            SearchBox.Text = "";
+            PlatformAll.IsChecked = true;
+            DriveAll.IsChecked = true;
+            Refresh();
+        }
+    }
 
     private void Card_Click(object sender, MouseButtonEventArgs e)
     {
