@@ -32,20 +32,163 @@
         </Grid>
 
         <!-- Search -->
-        <TextBox x:Name="SearchBox" DockPanel.Dock="Top" Style="{StaticResource InputBox}" Margin="0,0,0,20"
-                 Tag="{Binding [Library_Search_Placeholder], Source={x:Static svc:Loc.Instance}}"/>
+        <TextBox x:Name="SearchBox" DockPanel.Dock="Top" Style="{StaticResource InputBox}" Margin="0,0,0,14"
+                 Tag="{Binding [Library_Search_Placeholder], Source={x:Static svc:Loc.Instance}}"
+                 TextChanged="Search_TextChanged"/>
 
-        <!-- Empty state (game cards come in the next stage) -->
-        <Border Style="{StaticResource Card}" HorizontalAlignment="Center" VerticalAlignment="Center"
-                MaxWidth="580" Padding="48,40">
-            <StackPanel>
-                <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE7FC;" FontSize="52"
-                           Foreground="{StaticResource Accent}" HorizontalAlignment="Center"/>
-                <TextBlock Text="{Binding [Library_Empty_Title], Source={x:Static svc:Loc.Instance}}"
-                           FontSize="19" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,18,0,8"/>
-                <TextBlock Style="{StaticResource Hint}" FontSize="14" TextAlignment="Center"
-                           Text="{Binding [Library_Empty_Text], Source={x:Static svc:Loc.Instance}}"/>
-            </StackPanel>
-        </Border>
+        <!-- Filters -->
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,18">
+            <TextBlock x:Name="CountText" DockPanel.Dock="Right" Style="{StaticResource Hint}" FontSize="13"
+                       VerticalAlignment="Center"/>
+            <WrapPanel>
+                <RadioButton GroupName="Platform" Tag="All" Style="{StaticResource SegButton}" Margin="0,0,0,6"
+                             x:Name="PlatformAll" Checked="Platform_Checked"
+                             Content="{Binding [Filter_All], Source={x:Static svc:Loc.Instance}}"/>
+                <RadioButton GroupName="Platform" Tag="Steam" Style="{StaticResource SegButton}" Margin="0,0,0,6"
+                             Checked="Platform_Checked" Content="Steam"/>
+                <RadioButton GroupName="Platform" Tag="Epic" Style="{StaticResource SegButton}" Margin="0,0,0,6"
+                             Checked="Platform_Checked" Content="Epic"/>
+                <RadioButton GroupName="Platform" Tag="GOG" Style="{StaticResource SegButton}" Margin="0,0,0,6"
+                             Checked="Platform_Checked" Content="GOG"/>
+                <RadioButton GroupName="Platform" Tag="Xbox" Style="{StaticResource SegButton}" Margin="0,0,0,6"
+                             Checked="Platform_Checked" Content="Xbox"/>
+
+                <Border Width="1" Height="22" Background="{StaticResource Line}" Margin="8,0,16,6"/>
+
+                <RadioButton GroupName="Drive" Tag="" Style="{StaticResource SegButton}" Margin="0,0,0,6"
+                             x:Name="DriveAll" Checked="Drive_Checked"
+                             Content="{Binding [Filter_AllDrives], Source={x:Static svc:Loc.Instance}}"/>
+                <ItemsControl x:Name="DrivesList">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <WrapPanel/>
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <RadioButton GroupName="Drive" Tag="{Binding}" Content="{Binding}"
+                                         Style="{StaticResource SegButton}" Margin="0,0,0,6"
+                                         FlowDirection="LeftToRight" Checked="Drive_Checked"/>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </WrapPanel>
+        </DockPanel>
+
+        <Grid>
+            <!-- No games yet -->
+            <Border x:Name="EmptyState" Style="{StaticResource Card}" HorizontalAlignment="Center"
+                    VerticalAlignment="Center" MaxWidth="580" Padding="48,40">
+                <StackPanel>
+                    <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE7FC;" FontSize="52"
+                               Foreground="{StaticResource Accent}" HorizontalAlignment="Center"/>
+                    <TextBlock Text="{Binding [Library_Empty_Title], Source={x:Static svc:Loc.Instance}}"
+                               FontSize="19" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,18,0,8"/>
+                    <TextBlock Style="{StaticResource Hint}" FontSize="14" TextAlignment="Center"
+                               Text="{Binding [Library_Empty_Text], Source={x:Static svc:Loc.Instance}}"/>
+                </StackPanel>
+            </Border>
+
+            <!-- Search found nothing -->
+            <Border x:Name="NoResults" Style="{StaticResource Card}" HorizontalAlignment="Center"
+                    VerticalAlignment="Center" MaxWidth="560" Padding="40,32" Visibility="Collapsed">
+                <StackPanel>
+                    <TextBlock FontFamily="{StaticResource IconFont}" Text="&#xE721;" FontSize="40"
+                               Foreground="{StaticResource TextDim}" HorizontalAlignment="Center"/>
+                    <TextBlock Style="{StaticResource Hint}" FontSize="14" TextAlignment="Center" Margin="0,14,0,16"
+                               Text="{Binding [Library_NoResults], Source={x:Static svc:Loc.Instance}}"/>
+                    <Button Style="{StaticResource SecondaryButton}" HorizontalAlignment="Center" Click="AddManual_Click">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource Icon}" Text="&#xE8F4;"/>
+                            <TextBlock Text="{Binding [Library_AddManual], Source={x:Static svc:Loc.Instance}}"/>
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </Border>
+
+            <!-- Game cards -->
+            <ScrollViewer x:Name="GamesScroll" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
+                <ItemsControl x:Name="GamesList">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <WrapPanel/>
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Style="{StaticResource GameCard}" MouseLeftButtonUp="Card_Click"
+                                    ToolTip="{Binding InstallDir}">
+                                <StackPanel>
+                                    <Grid Height="250">
+                                        <!-- Icon when there is no cover art -->
+                                        <Border CornerRadius="11,11,0,0" Background="#24243A">
+                                            <Image Source="{Binding IconImage}" Width="88" Height="88"
+                                                   RenderOptions.BitmapScalingMode="HighQuality"/>
+                                        </Border>
+                                        <!-- Cover art -->
+                                        <Border CornerRadius="11,11,0,0">
+                                            <Border.Background>
+                                                <ImageBrush ImageSource="{Binding PosterImage}" Stretch="UniformToFill"/>
+                                            </Border.Background>
+                                        </Border>
+                                        <!-- Drive -->
+                                        <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8"
+                                                Background="#CC0B0B10" CornerRadius="6" Padding="7,3">
+                                            <TextBlock Text="{Binding Drive}" FontSize="12" FontWeight="SemiBold"
+                                                       FlowDirection="LeftToRight"/>
+                                        </Border>
+                                        <!-- HelixSR installed -->
+                                        <Border HorizontalAlignment="Right" VerticalAlignment="Top" Margin="8"
+                                                Background="#3DDC84" CornerRadius="6" Padding="7,3"
+                                                Visibility="{Binding HelixInstalled, Converter={StaticResource BoolToVis}}">
+                                            <TextBlock FontSize="12" FontWeight="SemiBold" Foreground="#0B0B10"
+                                                       Text="{Binding [Card_Installed], Source={x:Static svc:Loc.Instance}}"/>
+                                        </Border>
+                                        <!-- Anti-cheat warning -->
+                                        <Border HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="8"
+                                                Background="#FFB020" CornerRadius="6" Padding="7,3"
+                                                Visibility="{Binding HasAntiCheat, Converter={StaticResource BoolToVis}}"
+                                                ToolTip="{Binding [Card_AntiCheat_Tip], Source={x:Static svc:Loc.Instance}}">
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Style="{StaticResource Icon}" Text="&#xE7BA;" FontSize="12"
+                                                           Margin="0,0,5,0" Foreground="#0B0B10"/>
+                                                <TextBlock FontSize="12" FontWeight="SemiBold" Foreground="#0B0B10"
+                                                           Text="{Binding [Card_AntiCheat], Source={x:Static svc:Loc.Instance}}"/>
+                                            </StackPanel>
+                                        </Border>
+                                    </Grid>
+
+                                    <StackPanel Margin="12,10,12,10">
+                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold"
+                                                   TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}"/>
+                                        <TextBlock Text="{Binding Platform}" Style="{StaticResource Hint}" Margin="0,2,0,8"/>
+                                        <WrapPanel>
+                                            <Border Style="{StaticResource Chip}" ToolTip="{Binding DlssVersion}"
+                                                    Visibility="{Binding HasDlss, Converter={StaticResource BoolToVis}}">
+                                                <TextBlock Style="{StaticResource ChipText}" Text="DLSS"/>
+                                            </Border>
+                                            <Border Style="{StaticResource Chip}"
+                                                    Visibility="{Binding HasFsr, Converter={StaticResource BoolToVis}}">
+                                                <TextBlock Style="{StaticResource ChipText}" Text="FSR"/>
+                                            </Border>
+                                            <Border Style="{StaticResource Chip}"
+                                                    Visibility="{Binding HasXess, Converter={StaticResource BoolToVis}}">
+                                                <TextBlock Style="{StaticResource ChipText}" Text="XeSS"/>
+                                            </Border>
+                                            <Border Style="{StaticResource Chip}" Background="#2C2C3A"
+                                                    Visibility="{Binding NoUpscaler, Converter={StaticResource BoolToVis}}"
+                                                    ToolTip="{Binding [Card_NoUpscaler_Tip], Source={x:Static svc:Loc.Instance}}">
+                                                <TextBlock Style="{StaticResource ChipText}" Foreground="{StaticResource TextDim}"
+                                                           Text="{Binding [Card_NoUpscaler], Source={x:Static svc:Loc.Instance}}"/>
+                                            </Border>
+                                        </WrapPanel>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </Grid>
     </DockPanel>
 </UserControl>
