@@ -3,6 +3,8 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Input;
+using System.Windows.Media;
+using Microsoft.Win32;
 using GigaBench.Models;
 using GigaBench.Services;
 
@@ -31,6 +33,12 @@ public partial class LibraryPage : UserControl
             if (e.PropertyName == nameof(Loc.Language)) UpdateState();
         };
         Loaded += OnLoaded;
+        HelixManager.Instance.PropertyChanged += (_, _) => UpdateHelixBanner();
+        Loc.Instance.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(Loc.Language)) UpdateHelixBanner();
+        };
+        UpdateHelixBanner();
 
         PlatformAll.IsChecked = true;
         DriveAll.IsChecked = true;
@@ -72,6 +80,85 @@ public partial class LibraryPage : UserControl
         if ((sender as FrameworkElement)?.DataContext is GameInfo g)
             StatusService.Instance.Info(Loc.Instance.Format("Status_Game_Selected", g.Name));
     }
+
+    // ---------- HelixSR banner ----------
+
+    private void UpdateHelixBanner()
+    {
+        var h = HelixManager.Instance;
+        var loc = Loc.Instance;
+        bool busy = h.IsBusy || h.IsSetupRunning;
+
+        if (h.IsSetupRunning)
+        {
+            SetHelixIcon("\uE895", "#00B4FF");
+            HelixTitle.Text = loc["Helix_Building_Title"];
+            HelixText.Text = loc["Helix_Steps"];
+            HelixMainButton.Visibility = Visibility.Collapsed;
+            HelixExistingButton.Visibility = Visibility.Collapsed;
+            HelixOpenButton.Visibility = Visibility.Visible;
+        }
+        else if (h.Folder == "")
+        {
+            SetHelixIcon("\uE7BA", "#FFB020");
+            HelixTitle.Text = loc["Helix_NotReady_Title"];
+            HelixText.Text = loc["Helix_NotReady_Text"];
+            HelixMainButton.Content = loc["Helix_Prepare"];
+            HelixMainButton.Visibility = Visibility.Visible;
+            HelixExistingButton.Visibility = Visibility.Visible;
+            HelixOpenButton.Visibility = Visibility.Collapsed;
+        }
+        else if (!h.IsBuilt)
+        {
+            SetHelixIcon("\uE7BA", "#FFB020");
+            HelixTitle.Text = loc.Format("Helix_NotBuilt_Title", h.Version);
+            HelixText.Text = loc["Helix_NotBuilt_Text"];
+            HelixMainButton.Content = loc["Helix_Build"];
+            HelixMainButton.Visibility = Visibility.Visible;
+            HelixExistingButton.Visibility = Visibility.Visible;
+            HelixOpenButton.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            SetHelixIcon("\uE73E", "#3DDC84");
+            HelixTitle.Text = loc.Format("Helix_Ready_Title", h.Version);
+            HelixText.Text = h.HasPresetK ? loc["Helix_PresetK_Yes"] : loc["Helix_PresetK_No"];
+            HelixMainButton.Content = loc["Helix_Rebuild"];
+            HelixMainButton.Visibility = Visibility.Visible;
+            HelixExistingButton.Visibility = Visibility.Collapsed;
+            HelixOpenButton.Visibility = Visibility.Visible;
+        }
+
+        HelixMainButton.IsEnabled = !busy;
+        HelixExistingButton.IsEnabled = !busy;
+    }
+
+    private void SetHelixIcon(string glyph, string color)
+    {
+        HelixIcon.Text = glyph;
+        HelixIcon.Foreground = new SolidColorBrush((Color)ColorConverter.ConvertFromString(color));
+    }
+
+    private async void HelixMain_Click(object sender, RoutedEventArgs e)
+    {
+        var h = HelixManager.Instance;
+        if (h.Folder == "")
+        {
+            if (!await h.DownloadLatestAsync()) return;
+            if (h.IsBuilt) return;   // an already built copy was found
+        }
+        await h.RunSetupAsync();
+    }
+
+    private void HelixExisting_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFolderDialog { Title = Loc.Instance["Helix_PickFolder"] };
+        if (dialog.ShowDialog(Window.GetWindow(this)) == true)
+            HelixManager.Instance.UseExisting(dialog.FolderName);
+    }
+
+    private void HelixOpen_Click(object sender, RoutedEventArgs e) =>
+        MainWindow.OpenFolder(HelixManager.Instance.Folder);
 
     private void Search_TextChanged(object sender, TextChangedEventArgs e) => Refresh();
 

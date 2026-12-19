@@ -24,6 +24,7 @@ public partial class App : Application
         SettingsService.Instance.Load();
         Loc.Instance.Language = SettingsService.Instance.Current.Language;
         GameLibrary.Instance.LoadCache();
+        HelixManager.Instance.Refresh();
 
         base.OnStartup(e);
 

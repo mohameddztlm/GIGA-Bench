@@ -7,6 +7,7 @@ public sealed class AppSettings
 {
     public string Language { get; set; } = "ar";
     public string ToolsFolder { get; set; } = "";
+    public string HelixFolder { get; set; } = "";   // a HelixSR folder the user picked (empty = newest in ToolsFolder)
     public bool CheckUpdatesOnStart { get; set; } = true;
 }
 

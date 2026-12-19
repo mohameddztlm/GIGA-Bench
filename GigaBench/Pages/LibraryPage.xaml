@@ -31,6 +31,27 @@
             </StackPanel>
         </Grid>
 
+        <!-- HelixSR status -->
+        <Border x:Name="HelixBanner" DockPanel.Dock="Top" Style="{StaticResource Card}" Padding="18,16">
+            <DockPanel>
+                <TextBlock x:Name="HelixIcon" DockPanel.Dock="Left" FontFamily="{StaticResource IconFont}" FontSize="28"
+                           VerticalAlignment="Top" Margin="0,2,16,0" FlowDirection="LeftToRight"/>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
+                    <Button x:Name="HelixOpenButton" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
+                            Click="HelixOpen_Click"
+                            Content="{Binding [Helix_OpenFolder], Source={x:Static svc:Loc.Instance}}"/>
+                    <Button x:Name="HelixExistingButton" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
+                            Click="HelixExisting_Click"
+                            Content="{Binding [Helix_UseExisting], Source={x:Static svc:Loc.Instance}}"/>
+                    <Button x:Name="HelixMainButton" Style="{StaticResource PrimaryButton}" Click="HelixMain_Click"/>
+                </StackPanel>
+                <StackPanel>
+                    <TextBlock x:Name="HelixTitle" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                    <TextBlock x:Name="HelixText" Style="{StaticResource Hint}" FontSize="13" Margin="0,4,0,0" LineHeight="22"/>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
         <!-- Search -->
         <TextBox x:Name="SearchBox" DockPanel.Dock="Top" Style="{StaticResource InputBox}" Margin="0,0,0,14"
                  Tag="{Binding [Library_Search_Placeholder], Source={x:Static svc:Loc.Instance}}"

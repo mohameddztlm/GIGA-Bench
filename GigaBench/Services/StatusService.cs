@@ -57,6 +57,9 @@ public sealed class StatusService : INotifyPropertyChanged
     public void Warning(string text) => Add(text, LogLevel.Warning);
     public void Error(string text) => Add(text, LogLevel.Error);
 
+    /// <summary>Changes the status line only (no log entry), e.g. a download percentage.</summary>
+    public void Update(string text) => RunOnUi(() => Current = text);
+
     /// <summary>Shows the busy bar. Pass a value 0-100 for a real percentage, or null for a moving bar.</summary>
     public void SetBusy(bool busy, double? progress = null)
     {
