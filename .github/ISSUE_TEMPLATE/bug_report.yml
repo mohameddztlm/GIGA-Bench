@@ -1,0 +1,37 @@
+name: Bug report / الإبلاغ عن مشكلة
+description: Something went wrong in GIGA Bench / حدث خطأ في الأداة
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! The easiest way is the **Report a problem** button inside GIGA Bench: it fills this form for you.
+        شكرا لك! أسهل طريقة هي زر **الإبلاغ عن مشكلة** داخل الأداة، فهو يملأ هذا النموذج تلقائيا.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened? / ماذا حدث؟
+      description: What did you do, and what went wrong? / ماذا فعلت، وما الخطأ الذي ظهر؟
+    validations:
+      required: true
+  - type: input
+    id: game
+    attributes:
+      label: Game / اللعبة
+      placeholder: e.g. Crimson Desert (Steam)
+  - type: input
+    id: gpu
+    attributes:
+      label: GPU and driver / كرت الشاشة والتعريف
+      placeholder: e.g. GTX 1080, driver 581.xx
+  - type: input
+    id: versions
+    attributes:
+      label: GIGA Bench and HelixSR versions / نسخة الأداة ونسخة HelixSR
+      placeholder: e.g. GIGA Bench 0.1.0, HelixSR 3.4.1
+  - type: textarea
+    id: log
+    attributes:
+      label: Log / السجل
+      description: Paste the log or drag the log zip here. / الصق السجل أو اسحب ملف السجل المضغوط هنا.
+      render: text

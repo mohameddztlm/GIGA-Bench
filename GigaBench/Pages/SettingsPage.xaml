@@ -1,0 +1,77 @@
+<UserControl x:Class="GigaBench.Pages.SettingsPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:svc="clr-namespace:GigaBench.Services">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel MaxWidth="780" HorizontalAlignment="Left">
+            <TextBlock Style="{StaticResource PageTitle}" Margin="0,0,0,20"
+                       Text="{Binding [Settings_Title], Source={x:Static svc:Loc.Instance}}"/>
+
+            <!-- General -->
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource CardTitle}"
+                               Text="{Binding [Settings_General], Source={x:Static svc:Loc.Instance}}"/>
+                    <TextBlock Margin="0,0,0,10"
+                               Text="{Binding [Settings_Language], Source={x:Static svc:Loc.Instance}}"/>
+                    <StackPanel Orientation="Horizontal">
+                        <RadioButton x:Name="LangAr" GroupName="Lang" Style="{StaticResource SegButton}"
+                                     Content="العربية" Checked="Lang_Checked"/>
+                        <RadioButton x:Name="LangEn" GroupName="Lang" Style="{StaticResource SegButton}"
+                                     Content="English" Checked="Lang_Checked"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- Folders -->
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource CardTitle}"
+                               Text="{Binding [Settings_Folders], Source={x:Static svc:Loc.Instance}}"/>
+                    <TextBlock Text="{Binding [Settings_ToolsFolder], Source={x:Static svc:Loc.Instance}}"/>
+                    <TextBlock Style="{StaticResource Hint}" Margin="0,4,0,10"
+                               Text="{Binding [Settings_ToolsFolder_Hint], Source={x:Static svc:Loc.Instance}}"/>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBox x:Name="ToolsFolderBox" Style="{StaticResource InputBox}" IsReadOnly="True"
+                                 FlowDirection="LeftToRight"/>
+                        <Button Grid.Column="1" Style="{StaticResource SecondaryButton}" Margin="10,0,0,0"
+                                Click="Browse_Click"
+                                Content="{Binding [Settings_Browse], Source={x:Static svc:Loc.Instance}}"/>
+                        <Button Grid.Column="2" Style="{StaticResource SecondaryButton}" Margin="10,0,0,0"
+                                Click="OpenToolsFolder_Click"
+                                Content="{Binding [Settings_Open], Source={x:Static svc:Loc.Instance}}"/>
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- Updates -->
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource CardTitle}"
+                               Text="{Binding [Settings_Updates], Source={x:Static svc:Loc.Instance}}"/>
+                    <CheckBox x:Name="CheckUpdatesBox" Style="{StaticResource Toggle}"
+                              Checked="CheckUpdates_Changed" Unchecked="CheckUpdates_Changed"
+                              Content="{Binding [Settings_CheckUpdates], Source={x:Static svc:Loc.Instance}}"/>
+                </StackPanel>
+            </Border>
+
+            <!-- Logs -->
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource CardTitle}"
+                               Text="{Binding [Settings_Logs], Source={x:Static svc:Loc.Instance}}"/>
+                    <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,12"
+                               Text="{Binding [Settings_Logs_Hint], Source={x:Static svc:Loc.Instance}}"/>
+                    <Button Style="{StaticResource SecondaryButton}" HorizontalAlignment="Left"
+                            Click="OpenLogs_Click"
+                            Content="{Binding [Log_OpenFolder], Source={x:Static svc:Loc.Instance}}"/>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>
