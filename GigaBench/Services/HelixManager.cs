@@ -243,33 +243,62 @@ public sealed class HelixManager : INotifyPropertyChanged
         if (Directory.Exists(temp)) Directory.Delete(temp, true);
     }
 
-    // ---------------- Build (HelixSR's own setup) ----------------
+    // ---------------- Build (HelixSR's own setup, answered from GIGA Bench) ----------------
+
+    public const string NvidiaLicenseUrl = "https://github.com/NVIDIA/DLSS/blob/v310.7.0/LICENSE.txt";
+
+    /// <summary>A question from HelixSR's setup that GIGA Bench does not know: shown to the user as a card.</summary>
+    public string PendingQuestion { get; private set; } = "";
+    public string PendingContext { get; private set; } = "";
+    private TaskCompletionSource<bool>? _answer;
+
+    public void AnswerQuestion(bool yes) => _answer?.TrySetResult(yes);
 
     /// <summary>
-    /// Opens HelixSR's setup in its own window. The user answers its questions there (including
-    /// agreeing to download NVIDIA's DLSS file). We watch for the built network.
+    /// Runs HelixSR's own setup hidden, reads what it prints and answers its questions:
+    /// Preset K with the user's choice, NVIDIA's download with the consent the user gave in GIGA Bench,
+    /// any other question by asking the user, and the game list with Enter (GIGA Bench installs games itself).
+    /// Everything the setup prints is kept in logs\helixsr_setup_*.log.
     /// </summary>
-    public async Task<bool> RunSetupAsync()
+    public async Task<bool> RunSetupAsync(bool wantPresetK, bool nvidiaConsent)
     {
         var status = StatusService.Instance;
         var loc = Loc.Instance;
         if (Folder == "") return false;
 
         var ps1 = Path.Combine(Folder, "helixsr-setup.ps1");
-        var bat = Path.Combine(Folder, "helixsr-setup.bat");
-        var psi = File.Exists(ps1)
-            ? new ProcessStartInfo("powershell.exe", $"-NoProfile -ExecutionPolicy Bypass -File \"{ps1}\"")
-            : new ProcessStartInfo("cmd.exe", $"/c \"\"{bat}\"\"");
-        psi.WorkingDirectory = Folder;
-        psi.UseShellExecute = true;
+        if (!File.Exists(ps1))
+        {
+            status.Error(loc["Helix_InvalidFolder"]);
+            return false;
+        }
 
-        Process? process;
+        var psi = new ProcessStartInfo("powershell.exe", $"-NoProfile -ExecutionPolicy Bypass -File \"{ps1}\"")
+        {
+            WorkingDirectory = Folder,
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            RedirectStandardInput = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            StandardOutputEncoding = System.Text.Encoding.UTF8,
+            StandardErrorEncoding = System.Text.Encoding.UTF8,
+        };
+        psi.Environment["PYTHONUNBUFFERED"] = "1";
+        psi.Environment["PYTHONIOENCODING"] = "utf-8";
+        psi.Environment["NO_COLOR"] = "1";
+
+        var logFile = Path.Combine(StatusService.Instance.LogFolder, $"helixsr_setup_{DateTime.Now:yyyy-MM-dd_HH-mm}.log");
+        var log = TextWriter.Synchronized(new StreamWriter(logFile, append: true) { AutoFlush = true });
+
+        Process process;
         try
         {
-            process = Process.Start(psi);
+            process = Process.Start(psi) ?? throw new InvalidOperationException("powershell did not start");
         }
         catch (Exception ex)
         {
+            log.Dispose();
             status.Error(loc.Format("Status_Error", ex.Message));
             return false;
         }
@@ -277,25 +306,158 @@ public sealed class HelixManager : INotifyPropertyChanged
         IsSetupRunning = true;
         RaiseAll();
         status.SetBusy(true);
-        status.Info(loc["Helix_SetupStarted"]);
+        status.Info(loc["Setup_Started"]);
+        process.StandardInput.AutoFlush = true;
 
-        bool builtBefore = IsBuiltIn(Folder);
-        bool announced = false;
-        try
+        var recent = new Queue<string>();
+        bool presetKAnswered = false;
+        var lastOutput = DateTime.Now;
+        var lastLine = "";
+        var stdinLock = new SemaphoreSlim(1, 1);
+
+        async Task Send(string text)
         {
-            while (process != null && !process.HasExited)
+            await stdinLock.WaitAsync();
+            try { await process.StandardInput.WriteLineAsync(text); log.WriteLine("> " + text); }
+            catch { }
+            finally { stdinLock.Release(); }
+        }
+
+        void HandleLine(string raw)
+        {
+            var line = StripAnsi(raw).TrimEnd();
+            if (line.Length == 0) return;
+            log.WriteLine(line);
+            lastLine = line;
+            recent.Enqueue(line);
+            while (recent.Count > 8) recent.Dequeue();
+
+            var m = ProgressLine.Match(line);
+            if (m.Success)
             {
-                await Task.Delay(2000);
-                if (!announced && !builtBefore && IsBuiltIn(Folder))
+                status.SetBusy(true, double.Parse(m.Groups[1].Value));
+                status.Update(loc.Format("Setup_Progress", m.Groups[1].Value, m.Groups[2].Value.Trim()));
+                return;
+            }
+            if (line.Contains("error", StringComparison.OrdinalIgnoreCase) && line.StartsWith("[helixsr-setup]"))
+                status.Error("HelixSR: " + line.Replace("[helixsr-setup]", "").Trim());
+            else if (line.StartsWith("[helixsr-setup]") && !line.Contains("compile "))
+                status.Info("HelixSR: " + line.Replace("[helixsr-setup]", "").Trim());
+        }
+
+        async Task HandlePrompt(string prompt)
+        {
+            var q = prompt.Trim().TrimEnd(':').Trim();
+            var context = string.Join("\n", recent);
+
+            if (q.Contains("Enter when done", StringComparison.OrdinalIgnoreCase))
+            {
+                // HelixSR's game list: GIGA Bench installs games itself, so finish here
+                status.Info(loc["Setup_SkipGames"]);
+                await Send("");
+                try { process.StandardInput.Close(); } catch { }
+                return;
+            }
+            if (q.Contains("Preset K", StringComparison.OrdinalIgnoreCase))
+            {
+                presetKAnswered = true;
+                status.Info(loc[wantPresetK ? "Setup_PresetK_Yes" : "Setup_PresetK_No"]);
+                await Send(wantPresetK ? "y" : "n");
+                return;
+            }
+            if (q.StartsWith("Download it now", StringComparison.OrdinalIgnoreCase) &&
+                context.Contains("nvngx_dlss", StringComparison.OrdinalIgnoreCase))
+            {
+                status.Info(loc[nvidiaConsent ? "Setup_Nvidia_Yes" : "Setup_Nvidia_No"]);
+                await Send(nvidiaConsent ? "y" : "n");
+                return;
+            }
+
+            // A question GIGA Bench does not know (e.g. from a newer HelixSR): ask the user
+            _answer = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            PendingQuestion = q;
+            PendingContext = context;
+            RaiseAll();
+            status.Warning(loc["Setup_Question"]);
+            bool yes = await _answer.Task;
+            PendingQuestion = "";
+            PendingContext = "";
+            RaiseAll();
+            await Send(yes ? "y" : "n");
+        }
+
+        // Errors go to the log only
+        var errTask = Task.Run(async () =>
+        {
+            string? l;
+            while ((l = await process.StandardError.ReadLineAsync()) != null)
+            {
+                log.WriteLine("! " + l);
+                if (l.Trim().Length > 0) status.Warning("HelixSR: " + StripAnsi(l).Trim());
+            }
+        });
+
+        // Safety net: if the Preset K question is not seen as a prompt, answer it after a quiet moment
+        var watchdog = Task.Run(async () =>
+        {
+            while (!process.HasExited)
+            {
+                await Task.Delay(1000);
+                if (!presetKAnswered && lastLine.Contains("Preset K is optional") &&
+                    (DateTime.Now - lastOutput).TotalSeconds > 4)
                 {
-                    announced = true;
-                    status.Success(loc["Helix_BuiltCloseWindow"]);
+                    presetKAnswered = true;
+                    await Send(wantPresetK ? "y" : "n");
                 }
             }
+        });
+
+        try
+        {
+            var reader = process.StandardOutput;
+            var buffer = new char[4096];
+            var pending = new System.Text.StringBuilder();
+            int read;
+            while ((read = await reader.ReadAsync(buffer, 0, buffer.Length)) > 0)
+            {
+                lastOutput = DateTime.Now;
+                for (int i = 0; i < read; i++)
+                {
+                    char c = buffer[i];
+                    if (c == '\r') continue;
+                    if (c == '\n')
+                    {
+                        HandleLine(pending.ToString());
+                        pending.Clear();
+                    }
+                    else pending.Append(c);
+                }
+
+                // A question is printed without a line end
+                var tail = StripAnsi(pending.ToString()).TrimEnd();
+                var bare = tail.TrimEnd(':').TrimEnd();
+                if (bare.EndsWith("[y/N]", StringComparison.OrdinalIgnoreCase) ||
+                    bare.EndsWith("[Y/n]", StringComparison.OrdinalIgnoreCase) ||
+                    tail.Contains("Enter when done", StringComparison.OrdinalIgnoreCase))
+                {
+                    log.WriteLine(tail);
+                    pending.Clear();
+                    await HandlePrompt(tail);
+                }
+            }
+            await process.WaitForExitAsync();
+            await errTask;
+        }
+        catch (Exception ex)
+        {
+            status.Error(loc.Format("Status_Error", ex.Message));
         }
         finally
         {
+            log.WriteLine($"exit code {(process.HasExited ? process.ExitCode : -1)}");
+            log.Dispose();
             IsSetupRunning = false;
+            PendingQuestion = "";
             status.SetBusy(false);
             Refresh();
         }
@@ -309,6 +471,10 @@ public sealed class HelixManager : INotifyPropertyChanged
         return false;
     }
 
+    private static readonly Regex ProgressLine = new(@"\]\s+(\d{1,3})%\s+\d+:\d\d\s+(.*)$");
+    private static readonly Regex Ansi = new(@"\x1B\[[0-9;]*[A-Za-z]");
+    private static string StripAnsi(string s) => Ansi.Replace(s, "");
+
     // ---------------- Helpers ----------------
 
     private void SetBusy(bool busy)
@@ -321,7 +487,7 @@ public sealed class HelixManager : INotifyPropertyChanged
     {
         void Run()
         {
-            foreach (var name in new[] { nameof(Folder), nameof(Version), nameof(IsBuilt), nameof(HasPresetK), nameof(IsBusy), nameof(IsSetupRunning) })
+            foreach (var name in new[] { nameof(Folder), nameof(Version), nameof(IsBuilt), nameof(HasPresetK), nameof(IsBusy), nameof(IsSetupRunning), nameof(PendingQuestion) })
                 PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
         }
 

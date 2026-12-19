@@ -29,6 +29,9 @@ public partial class App : Application
         base.OnStartup(e);
 
         StatusService.Instance.Info(Loc.Instance.Format("Status_Started", Version));
+        var gpu = GpuDetector.Primary();
+        if (gpu != null)
+            StatusService.Instance.Info(Loc.Instance.Format("Gpu_Detected", gpu.Name, gpu.DriverVersion));
         StatusService.Instance.Success(Loc.Instance["Status_Ready"]);
     }
 

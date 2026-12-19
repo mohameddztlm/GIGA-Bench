@@ -33,23 +33,85 @@
 
         <!-- HelixSR status -->
         <Border x:Name="HelixBanner" DockPanel.Dock="Top" Style="{StaticResource Card}" Padding="18,16">
-            <DockPanel>
-                <TextBlock x:Name="HelixIcon" DockPanel.Dock="Left" FontFamily="{StaticResource IconFont}" FontSize="28"
-                           VerticalAlignment="Top" Margin="0,2,16,0" FlowDirection="LeftToRight"/>
-                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
-                    <Button x:Name="HelixOpenButton" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
-                            Click="HelixOpen_Click"
-                            Content="{Binding [Helix_OpenFolder], Source={x:Static svc:Loc.Instance}}"/>
-                    <Button x:Name="HelixExistingButton" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
-                            Click="HelixExisting_Click"
-                            Content="{Binding [Helix_UseExisting], Source={x:Static svc:Loc.Instance}}"/>
-                    <Button x:Name="HelixMainButton" Style="{StaticResource PrimaryButton}" Click="HelixMain_Click"/>
-                </StackPanel>
-                <StackPanel>
-                    <TextBlock x:Name="HelixTitle" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap"/>
-                    <TextBlock x:Name="HelixText" Style="{StaticResource Hint}" FontSize="13" Margin="0,4,0,0" LineHeight="22"/>
-                </StackPanel>
-            </DockPanel>
+            <StackPanel>
+                <DockPanel>
+                    <TextBlock x:Name="HelixIcon" DockPanel.Dock="Left" FontFamily="{StaticResource IconFont}" FontSize="28"
+                               VerticalAlignment="Top" Margin="0,2,16,0" FlowDirection="LeftToRight"/>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
+                        <Button x:Name="HelixOpenButton" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
+                                Click="HelixOpen_Click"
+                                Content="{Binding [Helix_OpenFolder], Source={x:Static svc:Loc.Instance}}"/>
+                        <Button x:Name="HelixExistingButton" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0"
+                                Click="HelixExisting_Click"
+                                Content="{Binding [Helix_UseExisting], Source={x:Static svc:Loc.Instance}}"/>
+                        <Button x:Name="HelixMainButton" Style="{StaticResource PrimaryButton}" Click="HelixMain_Click"/>
+                    </StackPanel>
+                    <StackPanel>
+                        <TextBlock x:Name="HelixTitle" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                        <TextBlock x:Name="HelixText" Style="{StaticResource Hint}" FontSize="13" Margin="0,4,0,0" LineHeight="22"/>
+                    </StackPanel>
+                </DockPanel>
+
+                <!-- The user's graphics card and how well HelixSR supports it -->
+                <TextBlock x:Name="GpuText" FontSize="13" Margin="44,10,0,0" TextWrapping="Wrap"/>
+                <TextBlock x:Name="LaptopText" Style="{StaticResource Hint}" FontSize="13" Margin="44,4,0,0"
+                           Visibility="Collapsed" Text="{Binding [Gpu_LaptopTip], Source={x:Static svc:Loc.Instance}}"/>
+
+                <!-- Choices before building -->
+                <Border x:Name="WizardPanel" Margin="44,14,0,0" Background="#16161E" CornerRadius="10" Padding="16"
+                        Visibility="Collapsed">
+                    <StackPanel>
+                        <CheckBox x:Name="PresetKBox" Style="{StaticResource Toggle}"
+                                  Content="{Binding [Setup_PresetK_Label], Source={x:Static svc:Loc.Instance}}"/>
+                        <TextBlock x:Name="PresetKHint" Style="{StaticResource Hint}" Margin="54,4,0,14"/>
+
+                        <Border Background="{StaticResource AccentSoft}" CornerRadius="8" Padding="14,12" Margin="0,0,0,12">
+                            <StackPanel>
+                                <TextBlock TextWrapping="Wrap" FontSize="13" LineHeight="21"
+                                           Text="{Binding [Setup_NvidiaNotice], Source={x:Static svc:Loc.Instance}}"/>
+                                <TextBlock Margin="0,6,0,0" FontSize="13">
+                                    <Hyperlink NavigateUri="https://github.com/NVIDIA/DLSS/blob/v310.7.0/LICENSE.txt"
+                                               RequestNavigate="Link_Navigate">
+                                        <Run Text="{Binding [Setup_NvidiaLicense], Source={x:Static svc:Loc.Instance}, Mode=OneWay}"/>
+                                    </Hyperlink>
+                                </TextBlock>
+                                <CheckBox x:Name="ConsentBox" Style="{StaticResource Toggle}" Margin="0,12,0,0"
+                                          Checked="Consent_Changed" Unchecked="Consent_Changed"
+                                          Content="{Binding [Setup_Consent], Source={x:Static svc:Loc.Instance}}"/>
+                            </StackPanel>
+                        </Border>
+
+                        <TextBlock Style="{StaticResource Hint}" FontSize="12" Margin="0,0,0,14"
+                                   Text="{Binding [Setup_ToolsNote], Source={x:Static svc:Loc.Instance}}"/>
+                        <Button x:Name="StartBuildButton" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left"
+                                IsEnabled="False" Click="StartBuild_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Style="{StaticResource Icon}" Text="&#xE768;"/>
+                                <TextBlock Text="{Binding [Setup_Start], Source={x:Static svc:Loc.Instance}}"/>
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </Border>
+
+                <!-- A question from HelixSR's setup that GIGA Bench does not know -->
+                <Border x:Name="QuestionPanel" Margin="44,14,0,0" Background="#2A2210" BorderBrush="#FFB020"
+                        BorderThickness="1" CornerRadius="10" Padding="16" Visibility="Collapsed">
+                    <StackPanel>
+                        <TextBlock FontWeight="SemiBold" TextWrapping="Wrap"
+                                   Text="{Binding [Setup_QuestionTitle], Source={x:Static svc:Loc.Instance}}"/>
+                        <TextBlock x:Name="QuestionContext" FontFamily="Consolas" FontSize="12" Foreground="{StaticResource TextDim}"
+                                   TextWrapping="Wrap" Margin="0,8,0,6" FlowDirection="LeftToRight"/>
+                        <TextBlock x:Name="QuestionText" FontFamily="Consolas" FontSize="13" TextWrapping="Wrap"
+                                   Margin="0,0,0,12" FlowDirection="LeftToRight"/>
+                        <StackPanel Orientation="Horizontal">
+                            <Button Style="{StaticResource PrimaryButton}" Margin="0,0,8,0" Click="QuestionYes_Click"
+                                    Content="{Binding [Setup_Yes], Source={x:Static svc:Loc.Instance}}"/>
+                            <Button Style="{StaticResource SecondaryButton}" Click="QuestionNo_Click"
+                                    Content="{Binding [Setup_No], Source={x:Static svc:Loc.Instance}}"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
         </Border>
 
         <!-- Search -->
