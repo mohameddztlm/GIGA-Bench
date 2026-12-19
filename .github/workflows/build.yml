@@ -1,12 +1,13 @@
 # Builds GIGA_Bench.exe on GitHub's Windows servers.
 # - Every push / pull request: build check, and the exe is kept as a downloadable artifact (Actions > run > Artifacts).
-# - A tag like v0.2.0: the exe is attached to a GitHub release with RELEASE_NOTES.md as its text.
+# - Publishing a release (tag like v0.2.0) on GitHub: the exe is attached to it, with RELEASE_NOTES.md as its text.
 name: Build
 
 on:
   push:
     branches: [ "main" ]
-    tags: [ "v*" ]
+  release:
+    types: [ published ]
   pull_request:
     branches: [ "main" ]
   workflow_dispatch:
