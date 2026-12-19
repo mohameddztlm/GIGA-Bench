@@ -44,4 +44,4 @@ jobs:
         with:
           files: dist/GIGA_Bench.exe
           body_path: RELEASE_NOTES.md
-          prerelease: true
+          prerelease: false   # the title says "beta"; older versions check /releases/latest, which skips pre-releases

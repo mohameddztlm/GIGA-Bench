@@ -106,11 +106,16 @@ public sealed class UpdateService : INotifyPropertyChanged
 
     private async Task CheckGigaAsync()
     {
-        using var response = await Http.GetAsync($"https://api.github.com/repos/{GigaRepo}/releases/latest");
-        if (!response.IsSuccessStatusCode) return;   // no release yet (or the repository is still private)
+        // The list, not /releases/latest: "latest" skips pre-releases (betas)
+        using var response = await Http.GetAsync($"https://api.github.com/repos/{GigaRepo}/releases?per_page=10");
+        if (!response.IsSuccessStatusCode) return;   // no release yet
 
         using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-        var root = doc.RootElement;
+        var root = doc.RootElement.EnumerateArray()
+            .Where(r => !(r.TryGetProperty("draft", out var d) && d.GetBoolean()))
+            .OrderByDescending(r => System.Version.TryParse(Clean(r.GetProperty("tag_name").GetString() ?? ""), out var v) ? v : new System.Version(0, 0))
+            .FirstOrDefault();
+        if (root.ValueKind != JsonValueKind.Object) return;
         GigaLatest = Clean(root.GetProperty("tag_name").GetString() ?? "");
         GigaNotes = Trim(root.TryGetProperty("body", out var b) ? b.GetString() ?? "" : "");
         GigaAssetUrl = "";
